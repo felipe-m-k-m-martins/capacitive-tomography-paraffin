@@ -11,7 +11,7 @@ Undergraduate research at the Research Center for Rheology and Non-Newtonian Flu
 - **Switching and acquisition hardware.** Analog switches select the transmitter and receiver pair; the displacement current is converted to a voltage, rectified with a precision op amp rectifier, filtered and digitized.
 - **Image reconstruction in MATLAB.** The sensor geometry was modeled in the open-source ECTsim toolbox and used to test the Landweber iterative reconstruction.
 
-What was done in practice: bench tests of the acquisition hardware and tests of the Landweber image reconstruction. Tests with paraffin under pipeline conditions were not part of this work.
+What was done in practice: bench tests of the acquisition electronics and tests of the Landweber image reconstruction in simulation. The sensor itself was designed in CAD and analyzed in Ansys Maxwell but not built, and tests with paraffin under pipeline conditions were not part of this work.
 
 ## Sensor model
 
@@ -51,7 +51,7 @@ To run it, place the file next to the `fwdp/`, `invp/` and `visualization/` fold
 
 ## Acquisition electronics (simulation)
 
-The SEI-SICITE presentation shows the two usual ECT front ends: a charge/discharge circuit and an AC-based chain (transimpedance stage, gain stage, precision full-wave rectifier and low-pass filter). Both topologies come from the ECT literature (Huang et al., 1992; Yang and York, 1999). [`electronics/`](electronics/) has ngspice netlists of both, with component values sized for this sensor: in the ECTsim model the electrode-pair capacitance goes from about 20 fF (opposite electrodes, empty pipe) to about 6 pF (adjacent electrodes).
+These simulations were done in November 2026, after the research period, as a follow-up study. The SEI-SICITE presentation shows the two usual ECT front ends: a charge/discharge circuit and an AC-based chain (transimpedance stage, gain stage, precision full-wave rectifier and low-pass filter). Both topologies come from the ECT literature (Huang et al., 1992; Yang and York, 1999). [`electronics/`](electronics/) has ngspice netlists of both, with component values sized for this sensor: in the ECTsim model the electrode-pair capacitance goes from about 20 fF (opposite electrodes, empty pipe) to about 6 pF (adjacent electrodes).
 
 | Circuit | Main values |
 |---|---|
@@ -78,6 +78,8 @@ Noise, switch charge injection and temperature drift are not modeled, so these r
 - August 2025: abstract submitted to SEI-SICITE 2025.
 - September 2025: SolidWorks assembly of the sensor, Ansys Maxwell model and first ECTsim reconstruction tests.
 - January 2026: book chapter published and progress presentation to the group (sensor design done; electromagnetic analysis, reconstruction, acquisition electronics and integration in progress).
+- 2026, after the progress presentation: bench tests of the acquisition electronics.
+- November 2026, after the research period: ngspice simulations of the two acquisition front ends (see below).
 
 ## Publication
 
