@@ -1,0 +1,43 @@
+* Charge/discharge ECT measurement circuit for one electrode pair.
+* Phase 1: source electrode to Vc, detector electrode to the charge detector.
+* Phase 2: source electrode to ground, detector electrode to the discharge detector.
+.include models.lib
+.param cx=1p cs=100p
+
+Vc vc 0 10
+* Non-overlapping clocks, 250 kHz
+Vp1 p1 0 PULSE(0 5 0 5n 5n 1.9u 4u)
+Vp2 p2 0 PULSE(0 5 2u 5n 5n 1.9u 4u)
+
+* Source electrode with its stray capacitance to ground
+S1 vc se p1 0 SWA
+S2 se 0 p2 0 SWA
+Css se 0 {cs}
+Cx se de {cx}
+* Detector electrode with its stray capacitance to ground
+Csd de 0 {cs}
+S3 de dc p1 0 SWA
+S4 de dd p2 0 SWA
+
+* Charge detector and discharge detector (Rf*Cf = 150 us averaging)
+X1 0 dc oc opamp
+Rfc dc oc 150k
+Cfc dc oc 1n
+X2 0 dd od opamp
+Rfd dd od 150k
+Cfd dd od 1n
+
+* Difference amplifier: vo = od - oc = 2 * f * Vc * Cx * Rf
+Ra oc dn 10k
+Rb dn vo 10k
+Rc od dp 10k
+Rd dp 0 10k
+X3 dp dn vo opamp
+
+.options reltol=1e-4
+.tran 10n 2m 0 10n
+.control
+run
+wrdata out.txt v(oc) v(od) v(vo)
+.endc
+.end

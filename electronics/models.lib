@@ -1,0 +1,19 @@
+* Models shared by the ECT front-end netlists
+
+* Generic op amp: 100 dB open-loop gain, 10 MHz gain-bandwidth,
+* 40 V/us slew rate, output limited to +/-13.5 V (+/-15 V supply).
+.subckt opamp inp inn out
+Bg 0 n1 I=max(min(1e-3*v(inp,inn),6.36e-4),-6.36e-4)
+R1 n1 0 1e8
+C1 n1 0 15.9p
+Bo n2 0 V=max(min(v(n1),13.5),-13.5)
+Ro n2 out 50
+.ends
+
+* Fast small-signal diode
+.model D1N4148 D(IS=2.52n RS=0.568 N=1.752 CJO=4p M=0.4 TT=20n BV=100)
+* General purpose rectifier diode (slow reverse recovery)
+.model D1N4007 D(IS=7.03n RS=0.034 N=1.81 CJO=10.5p M=0.33 TT=4.32u BV=1000)
+
+* Analog switch: 50 ohm on, 1 Gohm off
+.model SWA SW(VT=2.5 VH=0.1 RON=50 ROFF=1e9)

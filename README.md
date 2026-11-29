@@ -49,6 +49,29 @@ Normalized permittivity error over the iterations. The Levenberg-Marquardt error
 
 To run it, place the file next to the `fwdp/`, `invp/` and `visualization/` folders of [ECTsim](https://ectsim.ire.pw.edu.pl/).
 
+## Acquisition electronics (simulation)
+
+The SEI-SICITE presentation shows the two usual ECT front ends: a charge/discharge circuit and an AC-based chain (transimpedance stage, gain stage, precision full-wave rectifier and low-pass filter). Both topologies come from the ECT literature (Huang et al., 1992; Yang and York, 1999). [`electronics/`](electronics/) has ngspice netlists of both, with component values sized for this sensor: in the ECTsim model the electrode-pair capacitance goes from about 20 fF (opposite electrodes, empty pipe) to about 6 pF (adjacent electrodes).
+
+| Circuit | Main values |
+|---|---|
+| AC-based | 8 V, 500 kHz excitation; transimpedance stage Cf = 10 pF, Rf = 1 MΩ; gain stage x2; precision full-wave rectifier; Sallen-Key Butterworth low-pass at about 5 kHz |
+| Charge/discharge | Vc = 10 V, 250 kHz non-overlapping clocks; charge and discharge detectors with Rf = 150 kΩ and Cf = 1 nF; difference amplifier, output 2·f·Vc·Rf·Cx |
+
+The op amp model has 10 MHz gain-bandwidth and 40 V/µs slew rate. `python electronics/run_simulations.py` runs all cases and writes [`results.csv`](electronics/results.csv) and the figures below.
+
+![AC-based chain waveforms for Cx = 1 pF](images/ac-chain-waveforms.png)
+
+![Comparison of the two front ends](images/front-end-comparison.png)
+
+What the simulations show:
+
+- **Charge/discharge:** 0.75 V/pF over the whole range, linear within 0.02%, and the output changes by less than 0.5% with up to 200 pF of stray capacitance on each electrode.
+- **AC-based:** 0.89 V/pF at 1 pF, but with a fixed gain the precision rectifier loses small signals at 500 kHz: the gain falls by 25% at 0.2 pF and the 20 fF pairs are not resolved. It needs more gain before the rectifier for the opposite pairs (programmable gain) or synchronous demodulation. A large stray capacitance on the detector electrode also lowers the output (32% with 200 pF) because of the finite op amp bandwidth.
+- **Diodes:** the presentation drawing uses 1N4007 diodes in the rectifier. Their reverse recovery (a few µs) is longer than the 2 µs period at 500 kHz, and the rectifier does not work with them. A fast diode such as the 1N4148 is needed.
+
+Noise, switch charge injection and temperature drift are not modeled, so these results compare the topologies and size the components; they do not predict the final resolution.
+
 ## Timeline
 
 - June to August 2025: sensor concept, electrode layout and SolidWorks model.
@@ -68,6 +91,7 @@ The work was also presented at SEI-SICITE 2025 (UTFPR).
 cad/ect-sensor-assembly.step              sensor assembly exported from SolidWorks
 simulation/ect_sensor_12_electrodes.m     ECTsim model of the sensor and reconstruction tests
 simulation/LICENSE-ECTsim                 Apache License 2.0 of ECTsim
+electronics/                              ngspice netlists of the two front ends and the script that runs them
 images/                                   figures used in this README
 ```
 

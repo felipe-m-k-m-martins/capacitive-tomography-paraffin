@@ -1,0 +1,46 @@
+* AC-based ECT measurement chain: excitation, transimpedance stage,
+* gain stage, precision full-wave rectifier and 2nd order low-pass filter.
+.include models.lib
+.param cx=1p cs=50p
+
+* 8 V, 500 kHz excitation on the source electrode
+Vexc ve 0 SIN(0 8 500k)
+* Inter-electrode capacitance and stray capacitance of the detector electrode
+Cx ve din {cx}
+Cs din 0 {cs}
+
+* Transimpedance stage: output amplitude = 8 V * Cx / Cf
+X1 0 din o1 opamp
+Rf din o1 1Meg
+Cf din o1 10p
+
+* Inverting gain stage (x2)
+R1 o1 g_in 10k
+R2 g_in o2 20k
+X2 0 g_in o2 opamp
+
+* Precision full-wave rectifier: vr = |o2|
+R4 o2 a_in 10k
+X3 0 a_in oa opamp
+Da oa a_in D1N4148
+Db vh oa D1N4148
+R5 a_in vh 10k
+R6 o2 b_in 20k
+R7 vh b_in 10k
+R8 b_in vr 20k
+X4 0 b_in vr opamp
+
+* Sallen-Key low-pass, Butterworth, fc about 5 kHz
+R9 vr f1 10k
+R10 f1 f2 10k
+C1 f1 vs 4.7n
+C2 f2 0 2.2n
+X5 f2 vs vs opamp
+
+.options reltol=1e-4
+.tran 5n 400u 0 5n
+.control
+run
+wrdata out.txt v(o1) v(o2) v(vr) v(vs)
+.endc
+.end
