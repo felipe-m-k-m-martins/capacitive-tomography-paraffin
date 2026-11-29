@@ -15,19 +15,46 @@ What was done in practice: bench tests of the acquisition hardware and tests of 
 
 ## Sensor model
 
-| CAD, top view | Ansys Maxwell model |
+The sensor was modeled in SolidWorks: a pipe section with dielectric insulation, 12 electrodes evenly spaced around it, shields for radial and axial grounding, an outer shield and one BNC connector per electrode.
+
+![Exploded view of the sensor assembly](images/sensor-exploded.gif)
+
+| CAD, top view | Assembled sensor |
 |---|---|
-| ![Top view of the sensor](images/sensor-cad-top.png) | ![Maxwell model of the sensor](images/maxwell-model.png) |
+| ![Top view of the sensor](images/sensor-cad-top.png) | ![CAD model of the sensor](images/sensor-cad.png) |
+
+## Electromagnetic model (Ansys Maxwell)
+
+The SolidWorks assembly was imported into Ansys Maxwell to look at the field between electrode pairs, the effect of the grounding and the insulation thickness.
+
+| Side view | Top view |
+|---|---|
+| ![Maxwell model of the sensor](images/maxwell-model.png) | ![Maxwell model, top view](images/maxwell-top.png) |
 
 ## Reconstruction tests (simulation)
 
-[`simulation/ect_sensor_12_electrodes.m`](simulation/ect_sensor_12_electrodes.m) builds the 12-electrode sensor in ECTsim, places three small test objects inside the field of view, solves the forward problem and reconstructs the image with LBP, pseudoinverse, Landweber (1000 iterations) and a semi-linear Levenberg-Marquardt method.
+[`simulation/ect_sensor_12_electrodes.m`](simulation/ect_sensor_12_electrodes.m) builds the 12-electrode sensor in ECTsim, places three small test objects inside the field of view, solves the forward problem, adds 40 dB of noise to the simulated measurements and reconstructs the image with LBP, pseudoinverse, Landweber (1000 iterations) and a semi-linear Levenberg-Marquardt method on a 64 x 64 grid.
 
 | Model of the sensor and test objects | Simulated capacitance for each electrode pair |
 |---|---|
 | ![ECTsim model](images/ectsim-sensor-model.png) | ![Simulated capacitance](images/simulated-capacitance.png) |
 
+Reference permittivity map and three of the reconstructions from the same simulated measurements:
+
+![Reference distribution and reconstructions](images/reconstruction-comparison.png)
+
+Normalized permittivity error over the iterations. The Levenberg-Marquardt error goes down to about 0.75; with the relaxation factor used in the script the Landweber error stays at 1, so that setting still needs tuning.
+
+![Normalized permittivity error per iteration](images/reconstruction-error.png)
+
 To run it, place the file next to the `fwdp/`, `invp/` and `visualization/` folders of [ECTsim](https://ectsim.ire.pw.edu.pl/).
+
+## Timeline
+
+- June to August 2025: sensor concept, electrode layout and SolidWorks model.
+- September 2025: Ansys Maxwell model of the sensor and first ECTsim reconstruction tests; SEI-SICITE 2025 abstract.
+- January 2026: progress presentation to the group (sensor design done; electromagnetic analysis, reconstruction, acquisition electronics and integration in progress).
+- 2026: book chapter published.
 
 ## Publication
 
