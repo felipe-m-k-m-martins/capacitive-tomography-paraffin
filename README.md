@@ -11,7 +11,7 @@ Undergraduate research at the Research Center for Rheology and Non-Newtonian Flu
 - **Switching and acquisition hardware.** Analog switches select the transmitter and receiver pair; the displacement current is converted to a voltage, rectified with a precision op amp rectifier, filtered and digitized.
 - **Image reconstruction in MATLAB.** The sensor geometry was modeled in the open-source ECTsim toolbox and used to test the Landweber iterative reconstruction.
 
-What was done in practice: bench tests of the acquisition electronics and tests of the Landweber image reconstruction in simulation. The sensor itself was designed in CAD and analyzed in Ansys Maxwell but not built, and tests with paraffin under pipeline conditions were not part of this work.
+What was done in practice: the switching and acquisition electronics were built and bench-tested, and the Landweber image reconstruction was tested in simulation. The sensor itself was designed in CAD and analyzed in Ansys Maxwell but not built, and tests with paraffin under pipeline conditions were not part of this work.
 
 ## Sensor model
 
@@ -78,7 +78,7 @@ Noise, switch charge injection and temperature drift are not modeled, so these r
 - August 2025: abstract submitted to SEI-SICITE 2025.
 - September 2025: SolidWorks assembly of the sensor, Ansys Maxwell model and first ECTsim reconstruction tests.
 - January 2026: book chapter published and progress presentation to the group (sensor design done; electromagnetic analysis, reconstruction, acquisition electronics and integration in progress).
-- 2026, after the progress presentation: bench tests of the acquisition electronics.
+- 2026, after the progress presentation: switching and acquisition electronics built and bench-tested.
 - November 2026, after the research period: ngspice simulations of the two acquisition front ends (see below).
 
 ## Publication
