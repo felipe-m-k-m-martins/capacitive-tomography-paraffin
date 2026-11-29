@@ -19,9 +19,9 @@ The sensor was modeled in SolidWorks: a pipe section with dielectric insulation,
 
 ![Exploded view of the sensor assembly](images/sensor-exploded.gif)
 
-| CAD, top view | Assembled sensor |
+| Top view | Exploded view: electrodes, shields and connectors |
 |---|---|
-| ![Top view of the sensor](images/sensor-cad-top.png) | ![CAD model of the sensor](images/sensor-cad.png) |
+| ![Top view of the sensor](images/sensor-cad-top.png) | ![Exploded view of the sensor](images/sensor-exploded.png) |
 
 ## Electromagnetic model (Ansys Maxwell)
 
@@ -74,10 +74,10 @@ Noise, switch charge injection and temperature drift are not modeled, so these r
 
 ## Timeline
 
-- June to August 2025: sensor concept, electrode layout and SolidWorks model.
-- September 2025: Ansys Maxwell model of the sensor and first ECTsim reconstruction tests; SEI-SICITE 2025 abstract.
-- January 2026: progress presentation to the group (sensor design done; electromagnetic analysis, reconstruction, acquisition electronics and integration in progress).
-- 2026: book chapter published.
+- June 2025: start of the project; sensor concept and electrode layout.
+- August 2025: abstract submitted to SEI-SICITE 2025.
+- September 2025: SolidWorks assembly of the sensor, Ansys Maxwell model and first ECTsim reconstruction tests.
+- January 2026: book chapter published and progress presentation to the group (sensor design done; electromagnetic analysis, reconstruction, acquisition electronics and integration in progress).
 
 ## Publication
 
