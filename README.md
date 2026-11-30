@@ -9,7 +9,7 @@ Undergraduate research at the Research Center for Rheology and Non-Newtonian Flu
 - **Sensor design in SolidWorks.** 12 electrodes evenly spaced around the pipe, 100 mm long, with dielectric insulation, radial and axial grounding and one BNC connector per electrode. The STEP export is in [`cad/`](cad/).
 - **Electromagnetic analysis in Ansys Maxwell.** The SolidWorks model was imported to check the field between electrode pairs, the effect of the grounding and the insulation thickness.
 - **Switching and acquisition hardware.** Analog switches select the transmitter and receiver pair; the displacement current is converted to a voltage, rectified with a precision op amp rectifier, filtered and digitized.
-- **Image reconstruction in MATLAB.** The sensor geometry was modeled in the open-source ECTsim toolbox and used to test the Landweber iterative reconstruction.
+- **Image reconstruction in MATLAB.** I adapted the scripts of the open-source ECTsim toolbox to the geometry of this sensor and used them to test the Landweber iterative reconstruction on simulated capacitance data.
 
 What was done in practice: the switching and acquisition electronics were built and bench-tested, and the Landweber image reconstruction was tested in simulation. The sensor itself was designed in CAD and analyzed in Ansys Maxwell but not built, and tests with paraffin under pipeline conditions were not part of this work.
 
