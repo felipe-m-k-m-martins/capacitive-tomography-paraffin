@@ -72,6 +72,16 @@ What the simulations show:
 
 Noise, switch charge injection and temperature drift are not modeled, so these results compare the topologies and size the components; they do not predict the final resolution.
 
+## Automated tests (December 2026)
+
+Added in December 2026, after the research period, as part of the follow-up study. This is a software check of the simulations only; it is not a hardware test. [`tests/test_electronics.py`](tests/test_electronics.py) checks that [`results.csv`](electronics/results.csv) has every case and the expected behavior (charge/discharge gain of 0.75 V/pF within 1%, linear within 0.1% and almost insensitive to stray capacitance; AC-based output growing with Cx) and reruns a few cases of each netlist with ngspice to confirm they still give the values in the file. The GitHub Actions workflow in [`.github/workflows/tests.yml`](.github/workflows/tests.yml) installs ngspice and runs the tests on every push.
+
+```
+pip install numpy matplotlib pytest
+pytest tests              # quick mode, a few cases per netlist (about 15 s)
+ECT_FULL=1 pytest tests   # reruns every case of results.csv (about 1 min)
+```
+
 ## Timeline
 
 - June 2025: start of the project; sensor concept and electrode layout.
@@ -80,6 +90,7 @@ Noise, switch charge injection and temperature drift are not modeled, so these r
 - January 2026: book chapter published and progress presentation to the group (sensor design done; electromagnetic analysis, reconstruction, acquisition electronics and integration in progress).
 - 2026, after the progress presentation: switching and acquisition electronics built and bench-tested.
 - November 2026, after the research period: ngspice simulations of the two acquisition front ends (see below).
+- December 2026, after the research period: automated tests and continuous integration for the front end simulations.
 
 ## Publication
 
@@ -94,6 +105,7 @@ cad/ect-sensor-assembly.step              sensor assembly exported from SolidWor
 simulation/ect_sensor_12_electrodes.m     ECTsim model of the sensor and reconstruction tests
 simulation/LICENSE-ECTsim                 Apache License 2.0 of ECTsim
 electronics/                              ngspice netlists of the two front ends and the script that runs them
+tests/                                    automated tests of the simulations (run in GitHub Actions)
 images/                                   figures used in this README
 ```
 
