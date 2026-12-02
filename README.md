@@ -82,6 +82,31 @@ pytest tests              # quick mode, a few cases per netlist (about 15 s)
 ECT_FULL=1 pytest tests   # reruns every case of results.csv (about 1 min)
 ```
 
+## Finite element model of the sensor (December 2026)
+
+Added in December 2026, after the research period, as part of the follow-up study. Simulation only: the sensor was not built, so these values were not measured. [`analysis/fem_sensor.py`](analysis/fem_sensor.py) is a 2D finite element model of the sensor cross-section in Python (scikit-fem with quadratic elements, mesh made with Triangle). The geometry and materials are the ones of [`simulation/ect_sensor_12_electrodes.m`](simulation/ect_sensor_12_electrodes.m): 12 electrodes of 26 degrees, 2 mm thick, with 23.5 mm outer radius; PVC (relative permittivity 4) between 19 mm and 23.5 mm; air in the field of view (r < 19 mm) for the empty pipe; grounded screen outside 23.5 mm. Each electrode is driven at 1 V in turn with all the others at 0 V, the charge on each electrode comes from the reactions of the stiffness matrix, and the capacitance per unit length is multiplied by the 100 mm electrode height. The full 12 x 12 matrix is written to [`analysis/results/fem_empty_pipe.csv`](analysis/results/fem_empty_pipe.csv).
+
+![FEM potential and mutual capacitance for the empty pipe](images/fem-empty-pipe.png)
+
+Mutual capacitance of the empty pipe, mean over the 12 pairs of each separation:
+
+| Electrode separation | FEM (this model) | ECTsim (same sensor) |
+|---|---|---|
+| 1 (adjacent) | 5.76 pF | about 6 pF |
+| 2 | 102 fF | |
+| 3 | 42 fF | |
+| 4 | 27 fF | |
+| 5 | 21 fF | |
+| 6 (opposite) | 19.6 fF | about 20 fF |
+
+The FEM matrix covers the same range as the ECTsim model, from about 20 fF for opposite electrodes to about 6 pF for adjacent ones. The matrix is symmetric to machine precision. With `--refine` the script repeats the solution on meshes of about 6,000, 16,000 and 52,000 triangles: the separations 2 to 6 change by less than 0.1%, and the adjacent pair by 0.4%, because of the field singularity at the electrode corners where the electrode meets the screen. Like the ECTsim model, this is a 2D model, so the end effects of the 100 mm electrodes are not included.
+
+```
+pip install numpy scipy matplotlib scikit-fem triangle
+python analysis/fem_sensor.py            # matrix, CSV and figure (about 10 s)
+python analysis/fem_sensor.py --refine   # adds the mesh convergence check
+```
+
 ## Timeline
 
 - June 2025: start of the project; sensor concept and electrode layout.
@@ -91,6 +116,7 @@ ECT_FULL=1 pytest tests   # reruns every case of results.csv (about 1 min)
 - 2026, after the progress presentation: switching and acquisition electronics built and bench-tested.
 - November 2026, after the research period: ngspice simulations of the two acquisition front ends (see below).
 - December 2026, after the research period: automated tests and continuous integration for the front end simulations.
+- December 2026, after the research period: 2D finite element model of the sensor cross-section in Python, empty pipe (simulation only).
 
 ## Publication
 
@@ -105,6 +131,7 @@ cad/ect-sensor-assembly.step              sensor assembly exported from SolidWor
 simulation/ect_sensor_12_electrodes.m     ECTsim model of the sensor and reconstruction tests
 simulation/LICENSE-ECTsim                 Apache License 2.0 of ECTsim
 electronics/                              ngspice netlists of the two front ends and the script that runs them
+analysis/                                 Python finite element model of the sensor cross-section and its results
 tests/                                    automated tests of the simulations (run in GitHub Actions)
 images/                                   figures used in this README
 ```
