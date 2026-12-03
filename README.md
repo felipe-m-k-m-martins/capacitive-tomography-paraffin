@@ -107,6 +107,33 @@ python analysis/fem_sensor.py            # matrix, CSV and figure (about 10 s)
 python analysis/fem_sensor.py --refine   # adds the mesh convergence check
 ```
 
+## Full pipe and normalized capacitance (December 2026)
+
+Added in December 2026, after the research period, as part of the follow-up study. Simulation only: the sensor was not built, so these values were not measured. [`analysis/fem_full_pipe.py`](analysis/fem_full_pipe.py) uses the same geometry, materials and solver as the empty pipe model above and adds the two other fillings of [`simulation/ect_sensor_12_electrodes.m`](simulation/ect_sensor_12_electrodes.m): the full pipe of `modelMax` (field of view filled with PVC, relative permittivity 4) and the three PVC test objects of `modelObj` in air (diameters 2, 3 and 4 mm at (0, 6), (0, -9) and (15, 0) mm). The three cases are solved on one mesh with the object boundaries built in, so they differ only in the permittivity. For each of the 66 independent pairs the normalized capacitance is (C - C_empty) / (C_full - C_empty), which is 0 for the empty pipe and 1 for the full pipe. The script writes the full pipe matrix to [`analysis/results/fem_full_pipe.csv`](analysis/results/fem_full_pipe.csv) and the empty, full, test object and normalized values of every pair to [`analysis/results/fem_normalized_capacitance.csv`](analysis/results/fem_normalized_capacitance.csv).
+
+![FEM potential for the full pipe, empty and full capacitance and normalized capacitance with the test objects](images/fem-full-pipe.png)
+
+Mutual capacitance, mean over the 12 pairs of each separation:
+
+| Electrode separation | Empty pipe | Full pipe | Full / empty |
+|---|---|---|---|
+| 1 (adjacent) | 5.76 pF | 6.12 pF | 1.06 |
+| 2 | 102 fF | 350 fF | 3.44 |
+| 3 | 42 fF | 161 fF | 3.85 |
+| 4 | 27 fF | 105 fF | 3.93 |
+| 5 | 21 fF | 84 fF | 3.96 |
+| 6 (opposite) | 19.6 fF | 77.8 fF | 3.97 |
+
+What the model shows:
+
+- The pairs that look across the pipe change almost in proportion to the filling (close to the permittivity ratio of 4), while the adjacent pairs change by only 6%, because most of their field stays in the PVC wall and in the gap between the electrodes. The adjacent pairs have the largest capacitance but the smallest change, so the measurement range that matters for imaging is the difference between the two cases, from about 58 fF (opposite) to about 360 fF (adjacent).
+- The three test objects fill about 2% of the field of view, and the normalized capacitance stays between -0.013 and 0.080. The largest values are on the pairs next to the 4 mm object at (15, 0) mm (pair 1-2: 0.080) and on the pairs around the other two objects. Some pairs give small negative values: an object close to an electrode can pull field lines away from a pair that does not cross it, which is the negative region of the sensitivity maps.
+- On a finer mesh (about 42,000 triangles instead of 18,000) the normalized capacitance changes by less than 1e-4, so these small values are not mesh noise.
+
+```
+python analysis/fem_full_pipe.py   # full pipe, test objects, CSV files and figure (about 15 s)
+```
+
 ## Timeline
 
 - June 2025: start of the project; sensor concept and electrode layout.
@@ -117,6 +144,7 @@ python analysis/fem_sensor.py --refine   # adds the mesh convergence check
 - November 2026, after the research period: ngspice simulations of the two acquisition front ends (see below).
 - December 2026, after the research period: automated tests and continuous integration for the front end simulations.
 - December 2026, after the research period: 2D finite element model of the sensor cross-section in Python, empty pipe (simulation only).
+- December 2026, after the research period: finite element model of the full pipe and normalized capacitance with the test objects (simulation only).
 
 ## Publication
 
@@ -131,7 +159,7 @@ cad/ect-sensor-assembly.step              sensor assembly exported from SolidWor
 simulation/ect_sensor_12_electrodes.m     ECTsim model of the sensor and reconstruction tests
 simulation/LICENSE-ECTsim                 Apache License 2.0 of ECTsim
 electronics/                              ngspice netlists of the two front ends and the script that runs them
-analysis/                                 Python finite element model of the sensor cross-section and its results
+analysis/                                 Python finite element models of the sensor cross-section and their results
 tests/                                    automated tests of the simulations (run in GitHub Actions)
 images/                                   figures used in this README
 ```
