@@ -134,6 +134,24 @@ What the model shows:
 python analysis/fem_full_pipe.py   # full pipe, test objects, CSV files and figure (about 15 s)
 ```
 
+## Sensitivity maps (December 2026)
+
+Added in December 2026, after the research period, as part of the follow-up study. Simulation only: the sensor was not built, so these maps were not measured. [`analysis/sensitivity.py`](analysis/sensitivity.py) computes the sensitivity map of each of the 66 pairs from the empty pipe fields of the finite element model above (same geometry, materials and solver). For electrodes i and j, the first order change of the mutual capacitance when the permittivity of a small area changes is proportional to the product of the two fields, -grad(phi_i) . grad(phi_j), where phi_i is the potential with electrode i at 1 V and everything else at 0 V. The product is integrated over a 64 x 64 grid on the square around the field of view (pixel 0.59 mm, 3228 pixels inside r = 19 mm), the same image size as the ECTsim reconstructions. The script writes three matrices to `analysis/results/sensitivity_64.npz` for the reconstruction step: the raw sensitivity in farad per pixel for a permittivity step of 3 (air to PVC), the same divided by C_full - C_empty of each pair (so that the normalized capacitance is approximately S_norm g, with g the normalized permittivity of each pixel), and the usual row normalized version where every row sums to 1.
+
+![Sensitivity maps of four pairs and linear prediction for the test objects](images/sensitivity-maps.png)
+
+What the maps show:
+
+- The adjacent pair 1-2 is sensitive only in a small region next to the gap between the two electrodes; its normalized sensitivity per pixel peaks about ten times higher than that of the opposite pair. The opposite pair 1-7 has a band of positive sensitivity across the pipe, widest near the two electrodes and narrowest in the centre, with negative regions near the other electrodes.
+- Part of every map is negative: about 21% of the absolute sensitivity for the adjacent pairs and about 32% for the opposite pairs. A higher permittivity in those regions pulls field lines away from the receiver and lowers the capacitance, which is the origin of the small negative normalized values of the test objects.
+- The sum of S_norm over the whole field of view is the linear estimate of the full pipe, whose exact value is 1. It is 1.01 for the opposite pairs, 1.04 for separation 3 and 1.60 for the adjacent pairs: filling the pipe changes the field of the adjacent pairs much more than the linear model assumes.
+- For the three test objects, the linear prediction S_norm g follows the finite element normalized capacitance of all 66 pairs with a correlation of 0.9999, but it is about 2.4 times larger (least squares slope 0.42). This is the expected behaviour of a small dielectric cylinder in a nearly uniform field: the field inside it drops by the factor 2 eps_air / (eps_air + eps_PVC) = 0.4, which the first order model ignores. With these maps, linear reconstruction gives the shape and position of objects well, but it underestimates their permittivity.
+- On a mesh three times finer the totals and the test object prediction change by less than 0.5%. Single pixels next to the electrodes change by up to 7%, because the field is singular at the electrode corners.
+
+```
+python analysis/sensitivity.py   # sensitivity matrices and figure (about 10 s, needs results/fem_normalized_capacitance.csv)
+```
+
 ## Timeline
 
 - June 2025: start of the project; sensor concept and electrode layout.
@@ -145,6 +163,7 @@ python analysis/fem_full_pipe.py   # full pipe, test objects, CSV files and figu
 - December 2026, after the research period: automated tests and continuous integration for the front end simulations.
 - December 2026, after the research period: 2D finite element model of the sensor cross-section in Python, empty pipe (simulation only).
 - December 2026, after the research period: finite element model of the full pipe and normalized capacitance with the test objects (simulation only).
+- December 2026, after the research period: sensitivity maps of the 66 electrode pairs on a 64 x 64 grid (simulation only).
 
 ## Publication
 
@@ -159,7 +178,7 @@ cad/ect-sensor-assembly.step              sensor assembly exported from SolidWor
 simulation/ect_sensor_12_electrodes.m     ECTsim model of the sensor and reconstruction tests
 simulation/LICENSE-ECTsim                 Apache License 2.0 of ECTsim
 electronics/                              ngspice netlists of the two front ends and the script that runs them
-analysis/                                 Python finite element models of the sensor cross-section and their results
+analysis/                                 Python finite element models of the sensor cross-section, sensitivity maps and their results
 tests/                                    automated tests of the simulations (run in GitHub Actions)
 images/                                   figures used in this README
 ```
