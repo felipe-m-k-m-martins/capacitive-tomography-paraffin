@@ -152,6 +152,36 @@ What the maps show:
 python analysis/sensitivity.py   # sensitivity matrices and figure (about 10 s, needs results/fem_normalized_capacitance.csv)
 ```
 
+## LBP and Landweber reconstruction in Python (December 2026)
+
+Added in December 2026, after the research period, as part of the follow-up study. Simulation only: the sensor was not built, so these images come from simulated data. [`analysis/reconstruct.py`](analysis/reconstruct.py) reconstructs the three test objects of [`simulation/ect_sensor_12_electrodes.m`](simulation/ect_sensor_12_electrodes.m) in numpy, with the normalized sensitivity matrix of the section above (64 x 64 grid, 3228 pixels) and two reconstruction methods:
+
+- linear back projection (LBP): g = S^T λ / S^T 1, pixel by pixel;
+- projected Landweber: g = P(g + α S^T (λ - S g)), started from the LBP image, with P the projection on [0, 1] and α = 1 / ||S||², where ||S|| is the largest singular value of S; 1000 iterations, the number used in the ECTsim script.
+
+Two sets of measurements are used: the finite element normalized capacitance of the test objects ("FEM data", from `fem_full_pipe.py`) and the values that the linear model itself gives for the reference image, S g_ref ("linear data"), which separates the error of the method from the error of the linear model. Each set is also run with 40 dB of white Gaussian noise added to λ (the SNR of the ECTsim script; in this script the noise standard deviation is the rms value of λ divided by 100, the same for every pair). The image error is ||g - g_ref|| / ||g_ref||, the normalized permittivity error plotted by ECTsim. The results are written to [`analysis/results/reconstruction.csv`](analysis/results/reconstruction.csv).
+
+![Reference image and LBP and Landweber reconstructions of the three test objects, with the image error over the iterations](images/python-reconstruction.png)
+
+| Data | Method | Image error | Correlation with the reference | Peak in the 2, 3 and 4 mm objects |
+|---|---|---|---|---|
+| FEM data | LBP | 0.96 | 0.31 | 0.01, 0.01, 0.08 |
+| FEM data | Landweber | 0.82 | 0.75 | 0.04, 0.09, 0.33 |
+| Linear data | LBP | 0.94 | 0.31 | 0.02, 0.03, 0.20 |
+| Linear data | Landweber | 0.67 | 0.75 | 0.09, 0.21, 0.78 |
+
+What the reconstruction shows:
+
+- LBP only finds the largest object, the 4 mm one at (15, 0) mm, as a wide blur towards the wall; the two smaller objects are not visible. Its values are also far below 1, as expected from a back projection without iteration.
+- Landweber separates the three objects at the right positions, with a correlation of 0.75 with the reference image. The 4 mm object is the clearest; the 2 and 3 mm objects in the centre of the pipe, where every pair has the lowest sensitivity, come out as weak and elongated spots.
+- With the FEM data the Landweber peaks are about 2.4 times lower than with the linear data, which is the factor found for the sensitivity maps: a small PVC object changes the capacitance less than the first order model predicts, so the linear reconstruction underestimates its permittivity.
+- The error is still going down after 1000 iterations (0.82 and 0.67), so with α = 1 / ||S||² the iteration converges slowly; the relaxation factor is not tuned here.
+- At 40 dB the noise changes the image error by less than 0.01, so for these three objects the error comes from the method and the linear model, not from the noise.
+
+```
+python analysis/reconstruct.py   # LBP and Landweber images, CSV and figure (about 2 s, needs results/sensitivity_64.npz)
+```
+
 ## Timeline
 
 - June 2025: start of the project; sensor concept and electrode layout.
@@ -164,6 +194,7 @@ python analysis/sensitivity.py   # sensitivity matrices and figure (about 10 s, 
 - December 2026, after the research period: 2D finite element model of the sensor cross-section in Python, empty pipe (simulation only).
 - December 2026, after the research period: finite element model of the full pipe and normalized capacitance with the test objects (simulation only).
 - December 2026, after the research period: sensitivity maps of the 66 electrode pairs on a 64 x 64 grid (simulation only).
+- December 2026, after the research period: LBP and Landweber reconstruction of the three test objects in Python (simulation only).
 
 ## Publication
 
@@ -178,7 +209,7 @@ cad/ect-sensor-assembly.step              sensor assembly exported from SolidWor
 simulation/ect_sensor_12_electrodes.m     ECTsim model of the sensor and reconstruction tests
 simulation/LICENSE-ECTsim                 Apache License 2.0 of ECTsim
 electronics/                              ngspice netlists of the two front ends and the script that runs them
-analysis/                                 Python finite element models of the sensor cross-section, sensitivity maps and their results
+analysis/                                 Python finite element models of the sensor cross-section, sensitivity maps, image reconstruction and their results
 tests/                                    automated tests of the simulations (run in GitHub Actions)
 images/                                   figures used in this README
 ```
