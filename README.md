@@ -182,6 +182,37 @@ What the reconstruction shows:
 python analysis/reconstruct.py   # LBP and Landweber images, CSV and figure (about 2 s, needs results/sensitivity_64.npz)
 ```
 
+## Landweber relaxation factor (December 2026)
+
+Added in December 2026, after the research period, as part of the follow-up study. Simulation only: the sensor was not built, so these results come from simulated data. [`analysis/landweber_relaxation.py`](analysis/landweber_relaxation.py) uses the normalized sensitivity matrix S and the finite element data of the three test objects of the section above to study the relaxation factor α of the Landweber iteration g = g + α S^T (λ - S g). Each singular component of the error is multiplied by (1 - α σ_i²) at every iteration, with σ_i the singular values of S, so the iteration is stable only for 0 < α < 2 / ||S||², and a component with a small σ_i needs about 1 / (α σ_i²) iterations. The relaxation factor is written as α = m / ||S||², with m from 0.5 to 3. The results are written to [`analysis/results/landweber_relaxation.csv`](analysis/results/landweber_relaxation.csv).
+
+![Image error over the iterations for several relaxation factors, singular values of S and error after 1000 iterations against the relaxation factor](images/landweber-relaxation.png)
+
+Image error of the FEM data, started from the LBP image:
+
+| m (α = m / \|\|S\|\|²) | Projection on [0, 1] | 100 iterations | 1000 iterations | 20000 iterations | Iterations to reach 0.80 |
+|---|---|---|---|---|---|
+| 0.5 | yes | 0.917 | 0.850 | 0.737 | 3649 |
+| 1 | yes | 0.900 | 0.824 | 0.716 | 1824 |
+| 1.5 | yes | 0.889 | 0.808 | 0.704 | 1216 |
+| 1.9 | yes | 0.882 | 0.798 | 0.697 | 960 |
+| 2.1 | yes | 0.879 | 0.795 | 0.694 | 868 |
+| 3 | yes | 0.925 | 0.933 | 0.973 | not reached |
+| 1 | no | 0.916 | 0.893 | 0.879 | not reached |
+| 2.1 | no | 26.7 | diverges | diverges | not reached |
+
+What the study shows:
+
+- ||S|| = σ_1 = 0.263 and the smallest singular value is 1.6e-4, a ratio of about 1650. With α = 1 / ||S||², 100 iterations reduce 31 of the 66 singular components by 90%, 1000 iterations 42 and 20000 iterations 55; the last 11 components would need millions of iterations. This is why the error was still going down after 1000 iterations in the section above.
+- Raising m from 1 to 1.9 halves the number of iterations for the same error (960 instead of 1824 to reach 0.80). Above 2 the plain iteration diverges. The projection on [0, 1] keeps the image bounded, so m = 2.1 still behaves like m = 1.9, but at m = 3 the image oscillates between the bounds and the error goes up again.
+- The projection matters more than the relaxation factor: without it every stable m stops at an error of about 0.88, because the image takes negative values and values above 1 to fit the data; with it the error keeps going down to about 0.70 after 20000 iterations.
+
+Why the ECTsim run stayed at an error of 1: ECTsim plots ||g_k - g_ref||² / ||g_0 - g_ref||², the error relative to the starting image, so a value of exactly 1 over all the 1000 iterations means that the image practically did not move from its starting point. The script reproduces that error from g_0 = 0 for a sweep of α ||S||² over many decades. A relaxation factor that is too large does not give a flat 1: above α ||S||² = 2 the error grows without limit. The error stays within 0.001 of 1 after 1000 iterations only when α ||S||² is below about 2e-5, that is when the step is far too small. The ECTsim script calls `Landweber(modelInvp, 1000, 1e+4)` with a fixed α = 1e4, and whether that is too small or too large depends on the units of the sensitivity matrix inside the toolbox. With the sensitivity of this model in farad per pixel (||S|| = 8.8e-14 F), α = 1e4 gives α ||S||² = 8e-23, which leaves the image unchanged; with the normalized or the row normalized matrices of this model it would give 689 or 347, and the iteration would diverge instead. A flat curve at 1 therefore points to the first case: the fixed α was far below 1 / ||S||² of the matrix that the toolbox iterates with. The ECTsim run itself was not repeated here, so this is the explanation that agrees with the curve, not a check of the toolbox code. The fix is to set α from the matrix, for example α = 1.9 / ||S||², as done in this script.
+
+```
+python analysis/landweber_relaxation.py   # relaxation study, CSV and figure (about 30 s, needs results/sensitivity_64.npz)
+```
+
 ## Timeline
 
 - June 2025: start of the project; sensor concept and electrode layout.
@@ -195,6 +226,7 @@ python analysis/reconstruct.py   # LBP and Landweber images, CSV and figure (abo
 - December 2026, after the research period: finite element model of the full pipe and normalized capacitance with the test objects (simulation only).
 - December 2026, after the research period: sensitivity maps of the 66 electrode pairs on a 64 x 64 grid (simulation only).
 - December 2026, after the research period: LBP and Landweber reconstruction of the three test objects in Python (simulation only).
+- December 2026, after the research period: study of the Landweber relaxation factor and convergence (simulation only).
 
 ## Publication
 
