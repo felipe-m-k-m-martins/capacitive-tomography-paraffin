@@ -213,6 +213,31 @@ Why the ECTsim run stayed at an error of 1: ECTsim plots ||g_k - g_ref||² / ||g
 python analysis/landweber_relaxation.py   # relaxation study, CSV and figure (about 30 s, needs results/sensitivity_64.npz)
 ```
 
+## Tikhonov regularization and L-curve (December 2026)
+
+Added in December 2026, after the research period, as part of the follow-up study. Simulation only: the sensor was not built, so these results come from simulated data. [`analysis/tikhonov.py`](analysis/tikhonov.py) reconstructs the three test objects with Tikhonov regularization, using the normalized sensitivity matrix S and the data of the two sections above. The image is the minimizer of ||S g - λ||² + μ ||g||², that is g = (S^T S + μ I)^-1 S^T λ. With the singular value decomposition of S this is a pseudoinverse whose components are multiplied by σ_i² / (σ_i² + μ), so the whole sweep of μ (from 1e-10 to 10 times ||S||² = 0.0689) comes from one decomposition. For each μ the script computes the residual norm ||S g - λ||, the solution norm ||g|| and the image error. The L-curve is log ||g|| against log ||S g - λ||, and its corner, the point of largest curvature, is the usual choice of μ when the true image is not known. For the noisy data the script also gives the μ of the discrepancy principle (the largest μ whose residual is still below the norm of the added noise). Five data sets are used: FEM and linear data without noise, the same with 40 dB of noise (same noise model and seed as the reconstruction section) and the FEM data with 20 dB. The results are written to [`analysis/results/tikhonov.csv`](analysis/results/tikhonov.csv).
+
+![L-curves, image error against the regularization parameter and Tikhonov image of the test objects at the L-curve corner](images/tikhonov-lcurve.png)
+
+| Data | μ / \|\|S\|\|² at the L-curve corner | Error at the corner | Best μ / \|\|S\|\|² | Best error | Discrepancy principle μ / \|\|S\|\|² (error) |
+|---|---|---|---|---|---|
+| FEM data | no corner | | 4.5e-6 | 0.877 | |
+| Linear data | no corner | | 1e-10 | 0.790 | |
+| FEM data, 40 dB | 2.0e-6 | 0.881 | 1.0e-5 | 0.879 | 1.3e-4 (0.884) |
+| Linear data, 40 dB | 1.8e-6 | 0.822 | 4.5e-5 | 0.813 | 1.8e-4 (0.816) |
+| FEM data, 20 dB | 1.6e-4 | 0.893 | 2.0e-4 | 0.893 | 5.6e-3 (0.917) |
+
+What the study shows:
+
+- With 66 measurements and 3228 pixels the problem is underdetermined, so even without regularization the pseudoinverse gives the smallest image that fits the data. Without noise its norm stays small (about 2 for the FEM data) and the L-curve is flat with no corner: there is nothing to regularize. At 40 dB the norm hardly grows (2.06), and at 20 dB it reaches 18 and the image error goes up to 2.6, so regularization only becomes necessary at low SNR.
+- Where the L-curve has a corner, it lands close to the best μ for these objects: the error at the corner is within 0.01 of the smallest error at 40 dB and equal to it at 20 dB. The discrepancy principle picks a larger μ and a smoother image, with an error higher than the best by 0.003 to 0.024.
+- At its best, Tikhonov gives an error of about 0.88 with the FEM data, about the same as Landweber without the projection (0.88 in the relaxation study) and above the projected Landweber (0.82 after 1000 iterations, 0.70 after 20000). Both are linear filters of the same singular components, so they reach the same limit. Clipping the Tikhonov image to [0, 1] after the solution improves the FEM data error by only 0.005, while the projection applied at every Landweber iteration changes which image fits the data. At the corner with 40 dB, the image shows the 4 mm object clearly (peak 0.22) and the two small ones only as weak spots (0.04 and 0.08), with a correlation of 0.55 with the reference against 0.75 for the projected Landweber.
+- So for these three small objects the limit is again the linear model and the missing constraint on the permittivity range, not the choice of μ. Tikhonov is still useful for its speed: one solution instead of hundreds of iterations, with μ chosen from the data by the L-curve.
+
+```
+python analysis/tikhonov.py   # Tikhonov sweep, L-curves, CSV and figure (about 2 s, needs results/sensitivity_64.npz)
+```
+
 ## Timeline
 
 - June 2025: start of the project; sensor concept and electrode layout.
@@ -227,6 +252,7 @@ python analysis/landweber_relaxation.py   # relaxation study, CSV and figure (ab
 - December 2026, after the research period: sensitivity maps of the 66 electrode pairs on a 64 x 64 grid (simulation only).
 - December 2026, after the research period: LBP and Landweber reconstruction of the three test objects in Python (simulation only).
 - December 2026, after the research period: study of the Landweber relaxation factor and convergence (simulation only).
+- December 2026, after the research period: Tikhonov regularization with an L-curve sweep of its parameter (simulation only).
 
 ## Publication
 
