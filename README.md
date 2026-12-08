@@ -238,6 +238,37 @@ What the study shows:
 python analysis/tikhonov.py   # Tikhonov sweep, L-curves, CSV and figure (about 2 s, needs results/sensitivity_64.npz)
 ```
 
+## Image error against SNR (December 2026)
+
+Added in December 2026, after the research period, as part of the follow-up study. Simulation only: the sensor was not built, so the noise here is added to simulated data and is not a measured noise. [`analysis/noise_study.py`](analysis/noise_study.py) adds white Gaussian noise to the normalized capacitance of the three test objects at SNR values from 20 dB to 60 dB in steps of 5 dB, with 20 independent noise realizations at each level (fixed seed), and reconstructs every realization with four methods: LBP, projected Landweber (1000 iterations, α = 1 / ||S||², as in the reconstruction section), Tikhonov with μ at the L-curve corner of each realization, and the unregularized pseudoinverse (Tikhonov with μ / ||S||² = 1e-10) as a reference for what happens with no regularization at all. The noise model is the one of the sections above: the standard deviation is the rms value of λ divided by 10^(SNR / 20), the same for every pair. The FEM data and the linear data S g_ref are both used. The results are written to [`analysis/results/noise_study.csv`](analysis/results/noise_study.csv).
+
+![Mean image error and correlation against the SNR for the four methods, and Landweber images of the FEM data at 20, 30, 40 and 60 dB](images/noise-study.png)
+
+Mean image error of the FEM data over the 20 realizations (standard deviation in brackets):
+
+| Method | No noise | 20 dB | 30 dB | 40 dB | 50 dB | 60 dB | Lowest SNR within 0.05 of the noise free error |
+|---|---|---|---|---|---|---|---|
+| LBP | 0.959 | 0.959 (0.000) | 0.959 (0.000) | 0.959 (0.000) | 0.959 (0.000) | 0.959 (0.000) | 20 dB |
+| Projected Landweber | 0.824 | 0.825 (0.008) | 0.824 (0.003) | 0.824 (0.001) | 0.824 (0.000) | 0.824 (0.000) | 20 dB |
+| Tikhonov, L-curve corner | 0.880 | 0.896 (0.008) | 0.885 (0.007) | 0.879 (0.003) | 0.879 (0.004) | 0.880 (0.003) | 20 dB |
+| Pseudoinverse | 0.880 | 2.84 (0.71) | 1.22 (0.20) | 0.915 (0.040) | 0.884 (0.007) | 0.880 (0.003) | 40 dB |
+
+With the linear data the same thresholds are 20 dB for LBP and Landweber, 35 dB for Tikhonov at the L-curve corner and 50 dB for the pseudoinverse.
+
+What the study shows:
+
+- With the FEM data, from 40 dB up the noise hardly matters for these objects: every method stays within 0.04 of its noise free error, so the error comes from the method and the linear model, as found in the sections above. The pseudoinverse of the linear data is the exception and needs 50 dB.
+- Without regularization the image breaks down below about 40 dB: at 30 dB the pseudoinverse error is 1.22 and at 20 dB it is 2.8, with a correlation with the reference below 0.1. This is the amplification of the noise by the small singular values of S (ratio of about 1650 between the largest and the smallest).
+- The projected Landweber with 1000 iterations hardly feels the noise, even at 20 dB (0.825 against 0.824). With α = 1 / ||S||² the components with small singular values are barely reached in 1000 iterations, and the projection on [0, 1] removes the negative values that the noise would create, so the iteration count and the projection act as the regularization. The 20 dB image in the figure shows the same three spots as the noise free one, with only faint extra spots near the wall.
+- Tikhonov at the L-curve corner keeps the error within 0.02 of its noise free value with the FEM data down to 20 dB. With the linear data, which fit the linear model exactly and so leave less room for the regularization to hide the noise, it needs 35 dB.
+- LBP does not change with the noise at all, because it is a single back projection of the 66 values; its error stays at 0.96.
+
+What these SNR values mean for the electronics: the three small test objects give a normalized capacitance far below 1 (rms value of λ of 0.020), so an SNR of x dB relative to their signal is x + 34 dB below the full scale (λ = 1, full pipe). With C_full - C_empty of each pair from the full pipe section (58 fF for the opposite pairs, 358 fF for the adjacent pairs), 40 dB on these objects is a noise of 0.012 fF on the opposite pairs and 0.071 fF on the adjacent ones, and 20 dB is 0.12 fF and 0.71 fF. These are the capacitance resolutions the front end would need to reach those SNR values for objects this small; they are targets from the simulation, not measured values.
+
+```
+python analysis/noise_study.py   # error against SNR, CSV and figure (about 20 s, needs results/sensitivity_64.npz)
+```
+
 ## Timeline
 
 - June 2025: start of the project; sensor concept and electrode layout.
@@ -253,6 +284,7 @@ python analysis/tikhonov.py   # Tikhonov sweep, L-curves, CSV and figure (about 
 - December 2026, after the research period: LBP and Landweber reconstruction of the three test objects in Python (simulation only).
 - December 2026, after the research period: study of the Landweber relaxation factor and convergence (simulation only).
 - December 2026, after the research period: Tikhonov regularization with an L-curve sweep of its parameter (simulation only).
+- December 2026, after the research period: image error against the SNR of the measurements, from 20 dB to 60 dB (simulation only).
 
 ## Publication
 
