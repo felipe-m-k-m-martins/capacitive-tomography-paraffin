@@ -1,0 +1,65 @@
+scenario,thickness_or_diameter_mm,x_mm,y_mm,eps_wax,noise,method,lambda_mean,image_error,correlation,estimate_area_mm,estimate_profile_mm
+wall deposit,1,,,2.2,none,LBP,0.13586,0.6676,0.7046,1.099,0.719
+wall deposit,1,,,2.2,none,Landweber,0.13586,0.4500,0.9600,0.671,0.581
+wall deposit,1,,,2.2,40 dB,LBP,0.13586,0.6675,0.7047,1.096,0.716
+wall deposit,1,,,2.2,40 dB,Landweber,0.13586,0.4514,0.9564,0.669,0.581
+wall deposit,2,,,2.2,none,LBP,0.23962,0.4516,0.8609,2.031,2.389
+wall deposit,2,,,2.2,none,Landweber,0.23962,0.3723,0.9734,1.382,1.797
+wall deposit,2,,,2.2,40 dB,LBP,0.23962,0.4514,0.8610,2.035,2.393
+wall deposit,2,,,2.2,40 dB,Landweber,0.23962,0.3729,0.9699,1.385,1.798
+wall deposit,3,,,2.2,none,LBP,0.32433,0.3448,0.9116,2.880,3.088
+wall deposit,3,,,2.2,none,Landweber,0.32433,0.4113,0.8932,2.112,2.624
+wall deposit,3,,,2.2,40 dB,LBP,0.32433,0.3448,0.9115,2.888,3.091
+wall deposit,3,,,2.2,40 dB,Landweber,0.32433,0.4080,0.8956,2.116,2.638
+wall deposit,4,,,2.2,none,LBP,0.39789,0.3217,0.9140,3.700,3.637
+wall deposit,4,,,2.2,none,Landweber,0.39789,0.4651,0.8357,2.839,3.495
+wall deposit,4,,,2.2,40 dB,LBP,0.39789,0.3217,0.9141,3.695,3.635
+wall deposit,4,,,2.2,40 dB,Landweber,0.39789,0.4670,0.8343,2.831,3.488
+wall deposit,5,,,2.2,none,LBP,0.46489,0.3298,0.8967,4.522,4.170
+wall deposit,5,,,2.2,none,Landweber,0.46489,0.4637,0.8178,3.604,4.283
+wall deposit,5,,,2.2,40 dB,LBP,0.46489,0.3294,0.8968,4.525,4.176
+wall deposit,5,,,2.2,40 dB,Landweber,0.46489,0.4640,0.8174,3.611,4.288
+wall deposit,6,,,2.2,none,LBP,0.52785,0.3435,0.8691,5.366,4.753
+wall deposit,6,,,2.2,none,Landweber,0.52785,0.4521,0.8058,4.401,5.224
+wall deposit,6,,,2.2,40 dB,LBP,0.52785,0.3432,0.8692,5.371,4.757
+wall deposit,6,,,2.2,40 dB,Landweber,0.52785,0.4509,0.8068,4.408,5.227
+wall deposit,7,,,2.2,none,LBP,0.58792,0.3502,0.8384,6.242,5.481
+wall deposit,7,,,2.2,none,Landweber,0.58792,0.4285,0.8022,5.227,6.062
+wall deposit,7,,,2.2,40 dB,LBP,0.58792,0.3498,0.8385,6.255,5.491
+wall deposit,7,,,2.2,40 dB,Landweber,0.58792,0.4264,0.8040,5.238,6.076
+wall deposit,8,,,2.2,none,LBP,0.64545,0.3473,0.8074,7.156,6.425
+wall deposit,8,,,2.2,none,Landweber,0.64545,0.3781,0.8218,6.116,7.068
+wall deposit,8,,,2.2,40 dB,LBP,0.64545,0.3475,0.8068,7.176,6.436
+wall deposit,8,,,2.2,40 dB,Landweber,0.64545,0.3734,0.8260,6.126,7.082
+wall deposit,9,,,2.2,none,LBP,0.70032,0.3400,0.7721,8.107,7.596
+wall deposit,9,,,2.2,none,Landweber,0.70032,0.3297,0.8413,6.994,8.026
+wall deposit,9,,,2.2,40 dB,LBP,0.70032,0.3400,0.7720,8.116,7.606
+wall deposit,9,,,2.2,40 dB,Landweber,0.70032,0.3308,0.8401,6.997,8.039
+wall deposit,10,,,2.2,none,LBP,0.75215,0.3286,0.7306,9.096,9.381
+wall deposit,10,,,2.2,none,Landweber,0.75215,0.2996,0.8436,7.864,9.073
+wall deposit,10,,,2.2,40 dB,LBP,0.75215,0.3287,0.7295,9.104,9.355
+wall deposit,10,,,2.2,40 dB,Landweber,0.75215,0.3030,0.8399,7.863,9.067
+wall deposit,5,,,1.9,none,LBP,0.46779,0.3293,0.8971,4.570,4.195
+wall deposit,5,,,1.9,none,Landweber,0.46779,0.4502,0.8280,3.647,4.355
+wall deposit,5,,,1.9,40 dB,LBP,0.46779,0.3295,0.8970,4.573,4.194
+wall deposit,5,,,1.9,40 dB,Landweber,0.46779,0.4482,0.8295,3.648,4.362
+wall deposit,5,,,2.5,none,LBP,0.46408,0.3301,0.8963,4.502,4.160
+wall deposit,5,,,2.5,none,Landweber,0.46408,0.4704,0.8126,3.583,4.249
+wall deposit,5,,,2.5,40 dB,LBP,0.46408,0.3301,0.8965,4.491,4.161
+wall deposit,5,,,2.5,40 dB,Landweber,0.46408,0.4706,0.8124,3.586,4.255
+gas bubble,4,0,0,2.2,none,LBP,0.98666,0.9723,0.2196,4.634,
+gas bubble,4,0,0,2.2,none,Landweber,0.98666,1.7814,0.2061,11.634,
+gas bubble,4,0,0,2.2,40 dB,LBP,0.98666,0.9737,0.2107,4.811,
+gas bubble,4,0,0,2.2,40 dB,Landweber,0.98666,1.8327,0.2089,11.727,
+gas bubble,8,0,0,2.2,none,LBP,0.94736,0.8993,0.4098,9.204,
+gas bubble,8,0,0,2.2,none,Landweber,0.94736,0.9040,0.7218,14.023,
+gas bubble,8,0,0,2.2,40 dB,LBP,0.94736,0.9015,0.4041,9.223,
+gas bubble,8,0,0,2.2,40 dB,Landweber,0.94736,0.9229,0.6914,14.016,
+gas bubble,12,0,0,2.2,none,LBP,0.88421,0.7966,0.5640,13.644,
+gas bubble,12,0,0,2.2,none,Landweber,0.88421,0.6666,0.8342,17.181,
+gas bubble,12,0,0,2.2,40 dB,LBP,0.88421,0.7958,0.5652,13.547,
+gas bubble,12,0,0,2.2,40 dB,Landweber,0.88421,0.6636,0.8338,17.103,
+gas bubble,8,11,0,2.2,none,LBP,0.95031,0.7839,0.6073,8.821,
+gas bubble,8,11,0,2.2,none,Landweber,0.95031,0.9046,0.7389,13.905,
+gas bubble,8,11,0,2.2,40 dB,LBP,0.95031,0.7846,0.6060,8.874,
+gas bubble,8,11,0,2.2,40 dB,Landweber,0.95031,0.9400,0.7232,13.966,

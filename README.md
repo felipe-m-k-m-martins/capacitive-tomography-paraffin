@@ -269,6 +269,59 @@ What these SNR values mean for the electronics: the three small test objects giv
 python analysis/noise_study.py   # error against SNR, CSV and figure (about 20 s, needs results/sensitivity_64.npz)
 ```
 
+## Wall deposit and gas bubble (December 2026)
+
+Added in December 2026, after the research period, as part of the follow-up study. Simulation only: the sensor was not built and no paraffin was tested, so these results come from simulated data. [`analysis/wall_deposit.py`](analysis/wall_deposit.py) uses the geometry, PVC wall and solver of the finite element model above with two scenarios closer to the goal of the project:
+
+- **wall deposit:** an annular layer of paraffin wax on the inner wall, from 1 mm to 10 mm thick, with gas in the core;
+- **gas bubble:** a void of gas inside a pipe full of gelled wax, centred bubbles of 4, 8 and 12 mm diameter and an 8 mm bubble at (11, 0) mm.
+
+Relative permittivities used:
+
+| Material | Value | Source |
+|---|---|---|
+| Paraffin wax | 2.2 (also 1.9 and 2.5 for the 5 mm deposit) | middle and ends of the range 1.9 to 2.5 given for wax by N. Li, K. Liu, X. Yang and M. Cao, "Research on Application of Wax Deposition Detection in the Nonmetallic Pipeline Based on Electrical Capacitance Tomography", *Journal of Sensors*, 2016, article 7390470, [doi:10.1155/2016/7390470](https://doi.org/10.1155/2016/7390470) |
+| Gas | 1 | air, as in [`simulation/ect_sensor_12_electrodes.m`](simulation/ect_sensor_12_electrodes.m) and in A. Shafquet, I. Ismail and A. Jaafar, "Thermal Effect on Void Formation of Waxy Crude Oil Using Electrical Capacitance Tomography", *Jurnal Teknologi*, 63(1), 2013, pp. 105 to 113, [doi:10.11113/jt.v63.1509](https://doi.org/10.11113/jt.v63.1509) |
+
+Crude oil is not modelled, because I did not find a permittivity value for it with a source to cite; the core of the deposit cases is gas. All the deposits are solved on one mesh with a circle at every deposit radius, and the bubbles on a second mesh, so that each case and its two calibrations differ only in the permittivity. The capacitance of the 66 pairs is normalized with a pipe full of gas (0) and a pipe full of wax (1). The images are reconstructed with the normalized sensitivity matrix of the sensitivity section (built for the air to PVC step, so its use for gas and wax is an approximation) by LBP and by projected Landweber with 1000 iterations and α = 1.9 / ||S||², the value suggested by the relaxation study. Every case is also run with 40 dB of noise, with the noise model of the reconstruction section. The deposit thickness is estimated from the image in two ways: from the area, t = R - sqrt(R² - A / π) with A the sum of the image times the pixel area and R = 19 mm, and from the profile, the radius where the mean of the image over the angle crosses 0.5. For the bubbles, the equivalent diameter comes from the void area, the sum of 1 - g times the pixel area. The results are written to [`analysis/results/wall_deposit.csv`](analysis/results/wall_deposit.csv).
+
+![Landweber images of wall deposits of 2, 5 and 8 mm and of an 8 mm gas bubble, thickness estimated from the image against the true thickness, and radial profiles](images/wall-deposit.png)
+
+Deposit thickness estimated from the image, without noise (wax 2.2):
+
+| True thickness | Mean normalized capacitance | LBP, area | Landweber, area | Landweber, profile |
+|---|---|---|---|---|
+| 1 mm | 0.136 | 1.10 mm | 0.67 mm | 0.58 mm |
+| 2 mm | 0.240 | 2.03 mm | 1.38 mm | 1.80 mm |
+| 3 mm | 0.324 | 2.88 mm | 2.11 mm | 2.62 mm |
+| 4 mm | 0.398 | 3.70 mm | 2.84 mm | 3.49 mm |
+| 5 mm | 0.465 | 4.52 mm | 3.60 mm | 4.28 mm |
+| 6 mm | 0.528 | 5.37 mm | 4.40 mm | 5.22 mm |
+| 7 mm | 0.588 | 6.24 mm | 5.23 mm | 6.06 mm |
+| 8 mm | 0.645 | 7.16 mm | 6.12 mm | 7.07 mm |
+| 9 mm | 0.700 | 8.11 mm | 6.99 mm | 8.03 mm |
+| 10 mm | 0.752 | 9.10 mm | 7.86 mm | 9.07 mm |
+
+Gas bubble in wax, equivalent diameter from the void area, without noise:
+
+| Bubble | Mean normalized capacitance | LBP | Landweber | Landweber correlation of the void with the reference |
+|---|---|---|---|---|
+| 4 mm at the centre | 0.987 | 4.6 mm | 11.6 mm | 0.21 |
+| 8 mm at the centre | 0.947 | 9.2 mm | 14.0 mm | 0.72 |
+| 12 mm at the centre | 0.884 | 13.6 mm | 17.2 mm | 0.83 |
+| 8 mm at (11, 0) mm | 0.950 | 8.8 mm | 13.9 mm | 0.74 |
+
+What the study shows:
+
+- A wall deposit is a large object for this sensor: a 1 mm layer already gives a mean normalized capacitance of 0.14, and 10 mm gives 0.75. The Landweber image shows the ring at the right radius, with a correlation of 0.80 to 0.97 with the reference.
+- The thickness from the Landweber profile follows the true value but reads low: 0.2 mm low at 2 mm, 0.4 mm at 3 mm and 0.7 to 1.0 mm from 5 mm to 10 mm. The area method with Landweber is lower still (up to 2.1 mm low at 10 mm) because the outermost ring of pixels, next to the wall, comes out close to 0 in the image. LBP with the area method is the closest without any correction (within 0.15 mm up to 3 mm, 0.9 mm low at 10 mm), but this is partly a compensation of errors, since its image is a smooth blur and not a sharp ring. Since the offset changes smoothly with the thickness, a correction curve built from cases like these would bring the estimate closer, but that was not done here.
+- At 40 dB the estimates change by less than 0.03 mm, and with the wax permittivity at 1.9 or 2.5 instead of 2.2 the 5 mm estimates change by less than 0.1 mm, because the normalization with a pipe full of wax removes most of the effect of the permittivity value. This assumes a calibration with the same wax, which would need a sample of the real deposit.
+- The bubbles are harder. LBP gives an equivalent diameter close to the true one (within 1.7 mm), but its void is a wide blur. Landweber puts the void at the right place (correlation 0.72 to 0.83 for the 8 and 12 mm bubbles), but it also lowers the outermost ring of pixels next to the wall, and that false void enters the area: the equivalent diameter is 5 to 8 mm too large, and the 4 mm bubble is not separated from this artefact (correlation 0.21). Reading the bubble size from Landweber images would need the edge ring to be excluded or the sensitivity near the wall to be improved.
+
+```
+python analysis/wall_deposit.py   # deposit and bubble cases, CSV and figure (about 40 s, needs results/sensitivity_64.npz)
+```
+
 ## Timeline
 
 - June 2025: start of the project; sensor concept and electrode layout.
@@ -285,6 +338,7 @@ python analysis/noise_study.py   # error against SNR, CSV and figure (about 20 s
 - December 2026, after the research period: study of the Landweber relaxation factor and convergence (simulation only).
 - December 2026, after the research period: Tikhonov regularization with an L-curve sweep of its parameter (simulation only).
 - December 2026, after the research period: image error against the SNR of the measurements, from 20 dB to 60 dB (simulation only).
+- December 2026, after the research period: wax deposit on the wall and gas bubble in gelled wax, with the deposit thickness estimated from the image (simulation only).
 
 ## Publication
 
