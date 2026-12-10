@@ -1,0 +1,71 @@
+* AC-based ECT measurement chain with a programmable gain stage before the
+* rectifier: excitation, transimpedance stage, two switched gain stages
+* (total gain x2, x20 or x100), precision full-wave rectifier and
+* 2nd order low-pass filter. Same excitation, transimpedance stage,
+* rectifier and filter as ac_based_chain.cir.
+.include models.lib
+.param cx=1p cs=50p
+* Gain select: 0 = x2, 1 = x20, 2 = x100
+.param sel=1
+.param ka={sel==0 ? 5 : 0}
+.param kb1={sel==1 ? 5 : 0}
+.param kb2={sel==0 ? 5 : 0}
+
+* 8 V, 500 kHz excitation on the source electrode
+Vexc ve 0 SIN(0 8 500k)
+* Inter-electrode capacitance and stray capacitance of the detector electrode
+Cx ve din {cx}
+Cs din 0 {cs}
+
+* Transimpedance stage: output amplitude = 8 V * Cx / Cf
+X1 0 din o1 opamp
+Rf din o1 1Meg
+Cf din o1 10p
+
+* Switch control lines (static during one pair measurement)
+Vka ka 0 {ka}
+Vkb1 kb1 0 {kb1}
+Vkb2 kb2 0 {kb2}
+
+* Gain stage A, inverting: x10, or x2 with SA closed (100k || 25k = 20k)
+RA1 o1 a_in 10k
+RA2 a_in o2a 100k
+SA a_in a_sw ka 0 SWA
+RA3 a_sw o2a 25k
+X2 0 a_in o2a opamp
+
+* Gain stage B, inverting: x10, x2 with SB1 closed (100k || 25k = 20k)
+* or x1 with SB2 closed (100k || 11.11k = 10k)
+RB1 o2a b0_in 10k
+RB2 b0_in o2 100k
+SB1 b0_in b_sw1 kb1 0 SWA
+RB3 b_sw1 o2 25k
+SB2 b0_in b_sw2 kb2 0 SWA
+RB4 b_sw2 o2 11.11k
+X6 0 b0_in o2 opamp
+
+* Precision full-wave rectifier: vr = |o2|
+R4 o2 a_r 10k
+X3 0 a_r oa opamp
+Da oa a_r D1N4148
+Db vh oa D1N4148
+R5 a_r vh 10k
+R6 o2 b_in 20k
+R7 vh b_in 10k
+R8 b_in vr 20k
+X4 0 b_in vr opamp
+
+* Sallen-Key low-pass, Butterworth, fc about 5 kHz
+R9 vr f1 10k
+R10 f1 f2 10k
+C1 f1 vs 4.7n
+C2 f2 0 2.2n
+X5 f2 vs vs opamp
+
+.options reltol=1e-4
+.tran 5n 400u 0 5n
+.control
+run
+wrdata out.txt v(o1) v(o2) v(vr) v(vs)
+.endc
+.end

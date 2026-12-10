@@ -322,6 +322,36 @@ What the study shows:
 python analysis/wall_deposit.py   # deposit and bubble cases, CSV and figure (about 40 s, needs results/sensitivity_64.npz)
 ```
 
+## AC-based chain with programmable gain (December 2026)
+
+Added in December 2026, after the research period, as part of the follow-up study. Simulation only: this programmable gain chain is a design study in ngspice; it was not built and not tested on hardware. The section on the acquisition electronics above showed that the AC-based chain with a fixed x2 gain loses the small signals in the precision rectifier, so the 20 fF pairs are not resolved. [`electronics/ac_chain_pga.cir`](electronics/ac_chain_pga.cir) keeps the same excitation (8 V, 500 kHz), transimpedance stage, rectifier, filter and op amp model as [`ac_based_chain.cir`](electronics/ac_based_chain.cir) and replaces the x2 stage with two inverting stages whose feedback resistors are switched by analog switches (model `SWA` of [`models.lib`](electronics/models.lib), 50 Ω on). The total nominal gain before the rectifier is x2, x20 or x100:
+
+| Setting | Stage A | Stage B | Used for pairs with Cx up to | Calibration capacitances |
+|---|---|---|---|---|
+| x100 | x10 | x10 | 0.2 pF | 0.02 and 0.2 pF |
+| x20 | x10 | x2 | 0.8 pF | 0.2 and 0.8 pF |
+| x2 | x2 | x1 | 6 pF | 0.8 and 6 pF |
+
+The gain is chosen once for each pair from its largest expected capacitance (pipe full), as the highest setting that keeps the gain stage output below about 12 V, away from the 13.5 V output limit of the op amp model. In a scan the setting would change only when the switches select a new pair. Each range is calibrated with a straight line through two known capacitances at its ends, and the fixed gain chain is calibrated the same way with one line through 0.02 and 6 pF. [`electronics/run_pga.py`](electronics/run_pga.py) runs every setting from 20 fF to 6 pF with 50 pF of stray capacitance on the detector electrode, as in the fixed gain results, and writes [`electronics/results_pga.csv`](electronics/results_pga.csv) and the figure below.
+
+![Output of the programmable gain chain for each setting, error of the estimated capacitance after calibration and absolute error, compared with the fixed gain chain](images/ac-chain-pga.png)
+
+What the simulation shows:
+
+- With the gain chosen per pair, the capacitance estimated from the output is within 0.2% of the true value from 20 fF to 6 pF. The largest absolute error away from the calibration points is 5 fF, at 4 pF (0.12%); below 1 pF it is under 0.2 fF.
+- The fixed gain chain with one calibration line has errors of up to 54% (at 50 fF) and about 40 fF between 0.2 and 1 pF, because the rectifier output is not a straight line through zero for small inputs.
+- The sensitivity is 37 V/pF on the x100 range, 8.4 V/pF on x20 and 0.95 V/pF on x2. With x100 the 20 fF pair gives 0.67 V at the filter output instead of 0.09 mV.
+- The gain stages give less than their nominal gain at 500 kHz because of the 10 MHz gain-bandwidth of the op amp model (the x100 setting gives about x74), and each range keeps a small offset from the rectifier (about 66 mV on x100). Both are constant for a given setting and are removed by the two-point calibration of each range.
+- The x2 setting gives the same output as the fixed gain chain within 0.1% from 0.1 pF up (0.2% below), so the switches add almost nothing to that path.
+
+As in the section above, noise, switch charge injection and temperature drift are not modeled, so these results show the linearity of the topology and do not predict the final resolution.
+
+```
+python electronics/run_pga.py   # every gain setting from 20 fF to 6 pF, CSV and figure (about 90 s, needs ngspice)
+```
+
+[`tests/test_electronics.py`](tests/test_electronics.py) also checks [`results_pga.csv`](electronics/results_pga.csv) (gain chosen by the rule above, gain stage below 12.5 V, error under 0.5% with the programmable gain) and reruns two of its cases with ngspice in the quick mode, so the continuous integration covers this netlist as well.
+
 ## Timeline
 
 - June 2025: start of the project; sensor concept and electrode layout.
@@ -339,6 +369,7 @@ python analysis/wall_deposit.py   # deposit and bubble cases, CSV and figure (ab
 - December 2026, after the research period: Tikhonov regularization with an L-curve sweep of its parameter (simulation only).
 - December 2026, after the research period: image error against the SNR of the measurements, from 20 dB to 60 dB (simulation only).
 - December 2026, after the research period: wax deposit on the wall and gas bubble in gelled wax, with the deposit thickness estimated from the image (simulation only).
+- December 2026, after the research period: AC-based chain with a programmable gain stage before the rectifier, linearity from 20 fF to 6 pF (simulation only).
 
 ## Publication
 
@@ -352,7 +383,7 @@ The work was also presented at SEI-SICITE 2025 (UTFPR).
 cad/ect-sensor-assembly.step              sensor assembly exported from SolidWorks
 simulation/ect_sensor_12_electrodes.m     ECTsim model of the sensor and reconstruction tests
 simulation/LICENSE-ECTsim                 Apache License 2.0 of ECTsim
-electronics/                              ngspice netlists of the two front ends and the script that runs them
+electronics/                              ngspice netlists of the two front ends, the programmable gain chain and the scripts that run them
 analysis/                                 Python finite element models of the sensor cross-section, sensitivity maps, image reconstruction and their results
 tests/                                    automated tests of the simulations (run in GitHub Actions)
 images/                                   figures used in this README
