@@ -1,0 +1,55 @@
+* AC-based ECT measurement chain with synchronous demodulation:
+* excitation, transimpedance stage, gain stage, switching demodulator
+* driven by a square reference at the excitation frequency and 2nd order
+* low-pass filter. Same excitation, transimpedance stage, gain stage and
+* filter as ac_based_chain.cir; the precision rectifier is replaced by the
+* demodulator.
+.include models.lib
+.param cx=1p cs=50p
+* Delay of the reference square wave (phase adjustment), in seconds
+.param tref=0
+
+* 8 V, 500 kHz excitation on the source electrode
+Vexc ve 0 SIN(0 8 500k)
+* Inter-electrode capacitance and stray capacitance of the detector electrode
+Cx ve din {cx}
+Cs din 0 {cs}
+
+* Transimpedance stage: output amplitude = 8 V * Cx / Cf
+X1 0 din o1 opamp
+Rf din o1 1Meg
+Cf din o1 10p
+
+* Inverting gain stage (x2)
+R1 o1 g_in 10k
+R2 g_in o2 20k
+X2 0 g_in o2 opamp
+
+* Unity gain inverter: o2n = -o2
+R11 o2 n_in 10k
+R12 n_in o2n 10k
+X7 0 n_in o2n opamp
+
+* Square reference in phase with the excitation and its complement
+Vref ref 0 PULSE(0 5 {tref} 1n 1n 999n 2u)
+Vrefn refn 0 PULSE(5 0 {tref} 1n 1n 999n 2u)
+
+* Switching demodulator: vd = o2 while the reference is high, -o2 while it
+* is low, so vd = o2 * sign(reference)
+S1 o2 vd ref 0 SWA
+S2 o2n vd refn 0 SWA
+
+* Sallen-Key low-pass, Butterworth, fc about 5 kHz
+R9 vd f1 10k
+R10 f1 f2 10k
+C1 f1 vs 4.7n
+C2 f2 0 2.2n
+X5 f2 vs vs opamp
+
+.options reltol=1e-4
+.tran 5n 400u 0 5n
+.control
+run
+wrdata out.txt v(o1) v(o2) v(vd) v(vs)
+.endc
+.end

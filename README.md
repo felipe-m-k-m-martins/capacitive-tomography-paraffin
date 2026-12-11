@@ -352,6 +352,36 @@ python electronics/run_pga.py   # every gain setting from 20 fF to 6 pF, CSV and
 
 [`tests/test_electronics.py`](tests/test_electronics.py) also checks [`results_pga.csv`](electronics/results_pga.csv) (gain chosen by the rule above, gain stage below 12.5 V, error under 0.5% with the programmable gain) and reruns two of its cases with ngspice in the quick mode, so the continuous integration covers this netlist as well.
 
+## AC-based chain with synchronous demodulation (December 2026)
+
+Added in December 2026, after the research period, as part of the follow-up study. Simulation only: this synchronous demodulation chain is a design study in ngspice; it was not built and not tested on hardware. [`electronics/ac_chain_sync_demod.cir`](electronics/ac_chain_sync_demod.cir) keeps the excitation (8 V, 500 kHz), transimpedance stage, fixed x2 gain stage, filter and op amp model of [`ac_based_chain.cir`](electronics/ac_based_chain.cir) and replaces the precision rectifier with a switching demodulator: a unity gain inverter gives the inverted gain stage output, and two analog switches (model `SWA` of [`models.lib`](electronics/models.lib), 50 Ω on) driven by a 500 kHz square reference and its complement pass the gain stage output while the reference is high and the inverted output while it is low. The low-pass filter then keeps the mean, which is proportional to the component of the signal in phase with the reference.
+
+The op amps add a phase lag, so two references are compared: one in phase with the excitation, and one delayed by 133 ns, the phase lag of the gain stage output (23.9 degrees) measured in the simulation with 50 pF of stray capacitance. [`electronics/run_sync_demod.py`](electronics/run_sync_demod.py) runs both from 20 fF to 6 pF with 50 pF of stray capacitance and with Cx = 1 pF and 0 to 200 pF of stray capacitance, as in the earlier results, and writes [`electronics/results_sync_demod.csv`](electronics/results_sync_demod.csv) and the figure below. The linearity is checked with the same calibrations as the other chains: one straight line through 0.02 and 6 pF, and a line per range through the calibration capacitances of the programmable gain chain.
+
+![Output of the synchronous demodulation chain, error of the estimated capacitance after calibration and effect of the stray capacitance, compared with the rectifier chains and the charge/discharge circuit](images/ac-chain-sync-demod.png)
+
+| Chain (Cs = 50 pF) | Sensitivity at 20 fF / at 1 pF | Largest error, one line through 0.02 and 6 pF | Largest error, line per range |
+|---|---|---|---|
+| Rectifier, fixed x2 | 0.004 / 0.89 V/pF | 54% (at 50 fF) | |
+| Rectifier, programmable gain | | | 0.2%, 5 fF (at 4 pF) |
+| Synchronous demodulation, reference at 0 degrees | 0.87 / 0.86 V/pF | 2.0% (at 0.3 pF), 34 fF (at 3 pF) | 0.9% (at 2 pF), 25 fF (at 3 pF) |
+| Synchronous demodulation, delayed reference | 0.97 / 0.97 V/pF | 0.9% (at 0.3 pF), 15 fF (at 3 pF) | 0.4% (at 2 pF), 11 fF (at 3 pF) |
+
+What the simulation shows:
+
+- The demodulator has no dead zone: with the same x2 gain as the fixed chain, the output stays proportional to Cx down to 20 fF (19 mV at 20 fF with the delayed reference, against 0.09 mV with the rectifier), so the opposite pairs are resolved without extra gain in this noise free model.
+- The remaining error after calibration is a smooth curvature, not a dead zone. Cx itself adds to the capacitance at the inverting input of the transimpedance stage, so the closed loop bandwidth of that stage falls a little as Cx grows: from 0.1 to 6 pF its gain drops by 0.8% and the phase lag of the gain stage output grows by 1.6 degrees. A demodulator measures the in-phase part of the signal, so both effects reach the output. With the delayed reference the phase change matters less, and the largest error with one calibration line falls from 2.0% to 0.9%.
+- Below 0.8 pF the curvature is negligible: with a line per range the error is under 0.03% (0.13 fF) with the delayed reference. In the 0.8 to 6 pF range the programmable gain chain is better (0.2% against 0.4%), because there the rectifier sees large signals and the phase does not matter to it.
+- The stray capacitance is the weak point of this topology. It raises the noise gain of the transimpedance stage and changes the phase lag, and the demodulator is sensitive to phase as well as amplitude. With the reference in phase with the excitation the output at 200 pF falls to 39% of the value at 0 pF (68% for the rectifier chain). With the reference delayed for 50 pF the output changes by less than 2% from 0 to 50 pF, but still falls to 60% at 200 pF. The reference phase therefore has to be set for the stray capacitance of the real electrodes and cables, while the charge/discharge circuit stays within 0.5% up to 200 pF.
+
+Noise, switch charge injection, op amp offset and temperature drift are not modeled, as in the sections above, so these results compare the topologies and do not predict the final resolution.
+
+```
+python electronics/run_sync_demod.py   # both references, transfer and stray capacitance, CSV and figure (about 30 s, needs ngspice)
+```
+
+[`tests/test_electronics.py`](tests/test_electronics.py) also checks [`results_sync_demod.csv`](electronics/results_sync_demod.csv) (output proportional to Cx down to 20 fF, error under 1% with one line and under 0.1% below 0.8 pF with a line per range, output within 2% up to 50 pF of stray capacitance with the delayed reference) and reruns two of its cases with ngspice in the quick mode.
+
 ## Timeline
 
 - June 2025: start of the project; sensor concept and electrode layout.
@@ -370,6 +400,7 @@ python electronics/run_pga.py   # every gain setting from 20 fF to 6 pF, CSV and
 - December 2026, after the research period: image error against the SNR of the measurements, from 20 dB to 60 dB (simulation only).
 - December 2026, after the research period: wax deposit on the wall and gas bubble in gelled wax, with the deposit thickness estimated from the image (simulation only).
 - December 2026, after the research period: AC-based chain with a programmable gain stage before the rectifier, linearity from 20 fF to 6 pF (simulation only).
+- December 2026, after the research period: AC-based chain with synchronous demodulation, linearity and effect of the stray capacitance compared with the rectifier chains (simulation only).
 
 ## Publication
 
@@ -383,7 +414,7 @@ The work was also presented at SEI-SICITE 2025 (UTFPR).
 cad/ect-sensor-assembly.step              sensor assembly exported from SolidWorks
 simulation/ect_sensor_12_electrodes.m     ECTsim model of the sensor and reconstruction tests
 simulation/LICENSE-ECTsim                 Apache License 2.0 of ECTsim
-electronics/                              ngspice netlists of the two front ends, the programmable gain chain and the scripts that run them
+electronics/                              ngspice netlists of the two front ends, the programmable gain and synchronous demodulation chains and the scripts that run them
 analysis/                                 Python finite element models of the sensor cross-section, sensitivity maps, image reconstruction and their results
 tests/                                    automated tests of the simulations (run in GitHub Actions)
 images/                                   figures used in this README
