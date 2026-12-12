@@ -1,0 +1,59 @@
+* Noise of the transimpedance stage of the AC-based chain and of the x2 gain
+* stage after it. Same excitation frequency, Cx, Cs, Rf, Cf, gain stage
+* resistors and op amp model as ac_based_chain.cir.
+* The op amp voltage noise (en, V/sqrt(Hz)) and current noise (in,
+* A/sqrt(Hz)) are added outside the op amp model: a 1 kOhm resistor makes a
+* thermal noise voltage of sqrt(4 k T 1k), which a controlled source scales
+* to en in series with the non-inverting input and to in into the inverting
+* input. Only these resistors and the circuit resistors make noise; the
+* resistors inside the op amp model are set noiseless.
+.include models.lib
+.param cx=1p cs=50p
+.param en=5n in=1f
+* Thermal noise density of the 1 kOhm generator resistors at 27 C
+.param vn1k=4.0714e-9
+
+* Op amp model of models.lib with noiseless internal resistors
+.subckt opampq inp inn out
+Bg 0 n1 I=max(min(1e-3*v(inp,inn),6.36e-4),-6.36e-4)
+R1 n1 0 1e8 noisy=0
+C1 n1 0 15.9p
+Bo n2 0 V=max(min(v(n1),13.5),-13.5)
+Ro n2 out 50 noisy=0
+.ends
+
+* Excitation source (8 V, 500 kHz in the chain); AC 1 for the transfer
+Vexc ve 0 DC 0 AC 1
+* Inter-electrode capacitance and stray capacitance of the detector electrode
+Cx ve din {cx}
+Cs din 0 {cs}
+
+* Transimpedance stage with the noise sources of its op amp
+Rgenv1 nv1 0 1k
+Een1 p1 0 nv1 0 {en/vn1k}
+Rgeni1 ni1 0 1k
+Gin1 din 0 ni1 0 {in/vn1k}
+X1 p1 din o1 opampq
+Rf din o1 1Meg
+Cf din o1 10p
+
+* Inverting gain stage (x2) with the noise sources of its op amp
+R1 o1 g_in 10k
+R2 g_in o2 20k
+Rgenv2 nv2 0 1k
+Een2 p2 0 nv2 0 {en/vn1k}
+Rgeni2 ni2 0 1k
+Gin2 g_in 0 ni2 0 {in/vn1k}
+X2 p2 g_in o2 opampq
+
+.control
+ac lin 1 500k 500k
+wrdata gain.txt v(o1) v(o2)
+noise v(o1) Vexc dec 100 1k 20Meg 1
+setplot noise1
+wrdata noise_o1.txt onoise_spectrum onoise_rf onoise_rgenv1 onoise_rgeni1
+noise v(o2) Vexc dec 100 1k 20Meg 1
+setplot noise3
+wrdata noise_o2.txt onoise_spectrum onoise_rf onoise_rgenv1 onoise_rgeni1 onoise_r1 onoise_r2 onoise_rgenv2 onoise_rgeni2
+.endc
+.end

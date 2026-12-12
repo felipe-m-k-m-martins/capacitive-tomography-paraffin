@@ -21,6 +21,7 @@ sys.path.insert(0, str(ELECTRONICS))
 import run_simulations as sims  # noqa: E402
 import run_pga as pga  # noqa: E402
 import run_sync_demod as sd  # noqa: E402
+import noise_analysis as na  # noqa: E402
 
 HAVE_NGSPICE = shutil.which("ngspice") is not None
 FULL = os.environ.get("ECT_FULL") == "1"
@@ -222,3 +223,63 @@ def test_rerun_sync_demod(index):
     tref = float(row["tref_ns"]) * 1e-9
     out = sd.sd_output(pga.CX_SWEEP[index], tref=tref)
     assert out == pytest.approx(float(row["out_V"]), rel=0.002)
+
+
+def load_noise():
+    with open(ELECTRONICS / "results_noise.csv", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def test_noise_results_layout():
+    rows = load_noise()
+    assert list(rows[0].keys()) == na.FIELDS
+    assert len([r for r in rows if r["sweep"] == "en"]) == len(na.EN_VALUES) * len(na.IN_VALUES)
+    cs = [float(r["cs_pF"]) for r in rows if r["sweep"] == "cs"]
+    assert cs == pytest.approx([c * 1e12 for c in na.CS_VALUES])
+
+
+def test_filter_enbw():
+    # second order low-pass with fc about 5 kHz
+    assert 5000 < na.filter_enbw() < 6500
+
+
+def test_noise_parts_add_up():
+    for r in load_noise():
+        total = math.sqrt(sum(float(r[k]) ** 2 for k in ("rf_part_nV", "en_part_nV", "in_part_nV")))
+        assert total == pytest.approx(float(r["noise_o1_nV"]), rel=0.01)
+
+
+def test_noise_resolution_trends():
+    rows = load_noise()
+    en_rows = [r for r in rows if r["sweep"] == "en" and float(r["in_pA"]) < 0.01]
+    res = [float(r["res_o1_square_fF"]) for r in en_rows]
+    assert res == sorted(res)
+    # with 50 pF of stray capacitance and en of 5 nV/sqrt(Hz) the en part dominates
+    nominal = [r for r in rows if r["sweep"] == "cs" and float(r["cs_pF"]) == 50][0]
+    assert float(nominal["en_part_nV"]) > 5 * float(nominal["rf_part_nV"])
+    cs = [float(r["res_o1_square_fF"]) for r in rows if r["sweep"] == "cs"]
+    assert cs == sorted(cs)
+    # the gain stage adds noise; the square wave reference adds the harmonics
+    for r in rows:
+        assert float(r["res_o2_square_fF"]) > float(r["res_o1_square_fF"])
+        assert float(r["res_o1_square_fF"]) >= float(r["res_o1_sine_fF"])
+
+
+@needs_ngspice
+def test_noise_matches_hand_calculation():
+    r = na.run_noise()
+    hand = na.analytic_o1(r["f"], 1e-12, na.CS_NOMINAL, na.EN_NOMINAL, na.IN_NOMINAL)
+    assert np.max(np.abs(hand / r["o1"] - 1)) < 0.01
+    # Rf alone at low frequency: sqrt(4 k T Rf)
+    rf_low = r["o1_parts"]["Rf"][0]
+    assert rf_low == pytest.approx(math.sqrt(4 * na.K_B * na.T_NOISE * na.RF), rel=0.01)
+    # en alone at low frequency, where the noise gain is 1
+    assert r["o1_parts"]["en"][0] == pytest.approx(na.EN_NOMINAL, rel=0.08)
+
+
+@needs_ngspice
+def test_rerun_noise():
+    row = [r for r in load_noise() if r["sweep"] == "cs" and float(r["cs_pF"]) == 50][0]
+    c = na.case(1e-12, na.CS_NOMINAL, na.EN_NOMINAL, na.IN_NOMINAL, na.filter_enbw())
+    assert c["noise_o1_nV"] == pytest.approx(float(row["noise_o1_nV"]), rel=0.001)
+    assert c["res_o2_square_fF"] == pytest.approx(float(row["res_o2_square_fF"]), rel=0.001)

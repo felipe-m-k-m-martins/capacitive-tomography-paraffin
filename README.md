@@ -382,6 +382,40 @@ python electronics/run_sync_demod.py   # both references, transfer and stray cap
 
 [`tests/test_electronics.py`](tests/test_electronics.py) also checks [`results_sync_demod.csv`](electronics/results_sync_demod.csv) (output proportional to Cx down to 20 fF, error under 1% with one line and under 0.1% below 0.8 pF with a line per range, output within 2% up to 50 pF of stray capacitance with the delayed reference) and reruns two of its cases with ngspice in the quick mode.
 
+## Noise of the transimpedance stage (December 2026)
+
+Added in December 2026, after the research period, as part of the follow-up study. Simulation only: this is an ngspice noise analysis of the front end design; it was not measured and not tested on hardware. The sections above leave out noise, so they show the linearity of each chain but not its resolution. [`electronics/tia_noise.cir`](electronics/tia_noise.cir) takes the transimpedance stage of [`ac_based_chain.cir`](electronics/ac_based_chain.cir) (Rf = 1 MΩ, Cf = 10 pF, op amp model of [`models.lib`](electronics/models.lib)) and the x2 gain stage after it, and runs the ngspice `.noise` analysis from 1 kHz to 20 MHz. The noise sources are the thermal noise of the resistors and the voltage noise en and current noise in of each op amp, added outside the op amp model with controlled sources (the resistors inside the model are set noiseless). The op amp of the acquisition board is not part of the model, so en and in are swept over assumed values (en from 1 to 20 nV/√Hz, in of 1 fA/√Hz and 1 pA/√Hz) instead of taken from a datasheet. For a given op amp, its datasheet values can be put in the script.
+
+[`electronics/noise_analysis.py`](electronics/noise_analysis.py) turns the output noise into a capacitance resolution. The signal at the transimpedance output is a 500 kHz sine whose amplitude is proportional to Cx (0.77 V/pF with 50 pF of stray capacitance, slightly less than 8 V / Cf because of the finite gain-bandwidth). A synchronous demodulator followed by the 5 kHz Sallen-Key filter of the chain (equivalent noise bandwidth 5.68 kHz, computed from its component values) keeps only the noise around 500 kHz, so the rms noise of the measured amplitude is sqrt(2 S(f0) ENBW), with S(f0) the output noise density at 500 kHz. A square wave reference, as in the demodulator of the section above, also picks up the noise around the odd harmonics, weighted by 1/n²; the script adds the harmonics up to 9.5 MHz. Dividing by the sensitivity gives the rms capacitance noise. The ngspice result agrees within 0.2% with a hand calculation of the same stage from its small signal equations. The results are written to [`electronics/results_noise.csv`](electronics/results_noise.csv).
+
+![Output noise density of the transimpedance stage with the part of each source, capacitance resolution against the op amp voltage noise and effect of the stray capacitance](images/tia-noise.png)
+
+rms capacitance noise with Cx = 1 pF and Cs = 50 pF, after demodulation with a square wave reference:
+
+| en (assumed) | in (assumed) | Noise density at 500 kHz | Transimpedance stage | With the x2 gain stage |
+|---|---|---|---|---|
+| 1 nV/√Hz | 1 fA/√Hz | 7.1 nV/√Hz | 0.0010 fF | 0.0025 fF |
+| 5 nV/√Hz | 1 fA/√Hz | 29.6 nV/√Hz | 0.0043 fF | 0.0050 fF |
+| 10 nV/√Hz | 1 fA/√Hz | 58.9 nV/√Hz | 0.0085 fF | 0.0090 fF |
+| 20 nV/√Hz | 1 fA/√Hz | 118 nV/√Hz | 0.017 fF | 0.018 fF |
+| 5 nV/√Hz | 1 pA/√Hz | 42.6 nV/√Hz | 0.0060 fF | 0.0067 fF |
+
+What the analysis shows:
+
+- At 500 kHz the voltage noise of the op amp dominates. The stray capacitance and Cx at the inverting input make the noise gain of en about 1 + (Cs + Cx) / Cf, close to 6 with 50 pF, while the thermal noise of Rf is filtered by Cf (3.95 nV/√Hz at the output, against 29.4 nV/√Hz from en = 5 nV/√Hz). A current noise of 1 fA/√Hz adds nothing; 1 pA/√Hz adds 30.7 nV/√Hz, as much as en = 5 nV/√Hz.
+- The stray capacitance sets the resolution. With en = 5 nV/√Hz the rms noise goes from 0.97 aF with no stray capacitance to 4.3 aF with 50 pF and 14 aF with 200 pF, because the noise gain grows and the sensitivity falls (0.80 V/pF at 0 pF, 0.56 V/pF at 200 pF).
+- The noise hardly depends on Cx: from 20 fF to 6 pF the resolution changes by less than 10%, so in this model the same front end resolves the small opposite pair signals as well as the adjacent ones.
+- The x2 gain stage adds the noise of its 10 kΩ and 20 kΩ resistors and of its op amp. It matters only with a very quiet first stage (0.0025 fF instead of 0.0010 fF at en = 1 nV/√Hz); with en of 5 nV/√Hz or more the first stage dominates.
+- The noise study of the image reconstruction gave the capacitance noise for 40 dB SNR on the three small test objects: 0.012 fF on the opposite pairs and 0.071 fF on the adjacent pairs. With 50 pF of stray capacitance this stage stays below the opposite pair target for en up to about 10 nV/√Hz and goes above it at 20 nV/√Hz. Relative to the full scale of an opposite pair (58 fF between empty and full pipe), 0.0043 fF is an SNR of about 82 dB.
+
+Limits of the analysis: this is the noise of the analog stages only. The excitation source noise and phase noise, the noise of the switches, demodulator, filter and ADC, 1/f noise, switch charge injection and drift are not included, and the result applies to a linear synchronous demodulator. The precision rectifier of the original chain is not linear for small signals (the dead zone of the section on the acquisition electronics), so for small capacitances its resolution is limited by that and not by this noise. The values are a lower bound set by the transimpedance stage for an ideal detector, not a predicted resolution of the built electronics.
+
+```
+python electronics/noise_analysis.py   # noise sweeps, CSV and figure (about 2 s, needs ngspice)
+```
+
+[`tests/test_electronics.py`](tests/test_electronics.py) also checks [`results_noise.csv`](electronics/results_noise.csv) (contributions adding up to the total, resolution growing with en and with the stray capacitance, gain stage and harmonics only adding noise), compares the ngspice noise with the hand calculation and reruns the nominal case.
+
 ## Timeline
 
 - June 2025: start of the project; sensor concept and electrode layout.
@@ -401,6 +435,7 @@ python electronics/run_sync_demod.py   # both references, transfer and stray cap
 - December 2026, after the research period: wax deposit on the wall and gas bubble in gelled wax, with the deposit thickness estimated from the image (simulation only).
 - December 2026, after the research period: AC-based chain with a programmable gain stage before the rectifier, linearity from 20 fF to 6 pF (simulation only).
 - December 2026, after the research period: AC-based chain with synchronous demodulation, linearity and effect of the stray capacitance compared with the rectifier chains (simulation only).
+- December 2026, after the research period: ngspice noise analysis of the transimpedance stage and capacitance resolution after demodulation (simulation only).
 
 ## Publication
 
@@ -414,7 +449,7 @@ The work was also presented at SEI-SICITE 2025 (UTFPR).
 cad/ect-sensor-assembly.step              sensor assembly exported from SolidWorks
 simulation/ect_sensor_12_electrodes.m     ECTsim model of the sensor and reconstruction tests
 simulation/LICENSE-ECTsim                 Apache License 2.0 of ECTsim
-electronics/                              ngspice netlists of the two front ends, the programmable gain and synchronous demodulation chains and the scripts that run them
+electronics/                              ngspice netlists of the two front ends, the programmable gain and synchronous demodulation chains, the noise analysis and the scripts that run them
 analysis/                                 Python finite element models of the sensor cross-section, sensitivity maps, image reconstruction and their results
 tests/                                    automated tests of the simulations (run in GitHub Actions)
 images/                                   figures used in this README
