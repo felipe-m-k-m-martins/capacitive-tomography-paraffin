@@ -416,6 +416,44 @@ python electronics/noise_analysis.py   # noise sweeps, CSV and figure (about 2 s
 
 [`tests/test_electronics.py`](tests/test_electronics.py) also checks [`results_noise.csv`](electronics/results_noise.csv) (contributions adding up to the total, resolution growing with en and with the stray capacitance, gain stage and harmonics only adding noise), compares the ngspice noise with the hand calculation and reruns the nominal case.
 
+## Switch charge injection in the charge/discharge circuit (December 2026)
+
+Added in December 2026, after the research period, as part of the follow-up study. Simulation only: this is an ngspice study of the charge/discharge design; it was not measured and not tested on hardware. The sections above leave out the charge that the analog switches inject into the circuit when they open and close. [`electronics/charge_injection.cir`](electronics/charge_injection.cir) is the charge/discharge circuit of [`charge_discharge.cir`](electronics/charge_discharge.cir) with the same values (Vc = 10 V, 250 kHz clocks with 5 ns edges, Rf = 150 kΩ, Cf = 1 nF, op amp and `SWA` switch of [`models.lib`](electronics/models.lib)), with a capacitance added from the control input of each switch to each of its two terminals. A 0 to 5 V clock edge then injects a charge q = 5 V · Cinj into each terminal, positive on the rising edge and negative on the falling edge. The switch of the acquisition board is not part of the model, so q is swept over assumed values (0.5 to 5 pC) instead of taken from a datasheet; the charge injection of a given switch can be put in the script. S1 and S2 connect the source electrode to Vc and to ground, S3 and S4 connect the detector electrode to the charge detector and to the discharge detector.
+
+[`electronics/run_charge_injection.py`](electronics/run_charge_injection.py) runs each switch alone, matched detector switches, a mismatch between S3 and S4, and the mismatch case against Cx (20 fF to 6 pF) and against the stray capacitance (0 to 200 pF). The offset is the change of the output against the same case without injection, and it is also given as the capacitance that would give the same output (0.75 V/pF). The results are written to [`electronics/results_charge_injection.csv`](electronics/results_charge_injection.csv). The offsets do not change when the time step of the simulation goes from 10 ns to 2 ns and 0.5 ns.
+
+![Detector electrode voltage with and without charge injection, offset against the mismatch of the detector switches, against Cx and against the stray capacitance](images/charge-injection.png)
+
+Offset with Cx = 1 pF and 100 pF of stray capacitance:
+
+| Charge per edge (assumed) | Offset | Equivalent capacitance |
+|---|---|---|
+| S1 alone, 1 pC | -0.16 mV | -0.22 fF |
+| S2 alone, 1 pC | -0.14 mV | -0.19 fF |
+| S3 alone, 1 pC | 86.5 mV | 115 fF |
+| S4 alone, 1 pC | -86.9 mV | -116 fF |
+| S3 = S4, 0.5 to 5 pC | -0.28 to -0.54 mV | -0.37 to -0.71 fF |
+| all four, 1 pC each | -0.39 mV | -0.52 fF |
+| S3 = 1.05 pC, S4 = 1 pC | 3.8 mV | 5.0 fF |
+| S3 = 1.1 pC, S4 = 1 pC | 8.3 mV | 11.1 fF |
+| S3 = 1.2 pC, S4 = 1 pC | 17.0 mV | 22.6 fF |
+
+What the simulation shows:
+
+- The detector switches set the offset. When S3 opens at the end of the charge phase, the charge it injects into the detector electrode is trapped there and goes to the discharge detector when S4 closes; S4 does the same in the other direction. The switch on resistance (50 Ω) and the capacitance of the electrode node (100 pF of stray capacitance plus Cx) have a time constant of about 5 ns, as long as the clock edge, so almost all the charge injected during the falling edge stays on the electrode. One detector switch alone with 1 pC gives an offset of 115 fF, more than the 58 fF full scale of an opposite pair between empty and full pipe.
+- The two detectors and the difference amplifier make the circuit cancel most of it: with S3 and S4 matched, their offsets have opposite signs and the remaining offset stays under 1 fF from 0.5 to 5 pC. The source side switches hardly matter (about 0.2 fF for 1 pC), because the electrode they drive is held by Vc or by ground.
+- What is left is set by the mismatch between S3 and S4: about 1.1 fF for each 0.01 pC of difference, linear in the mismatch. A 10% mismatch of 1 pC switches gives 11 fF, half of the 20 fF of an opposite pair in the empty pipe.
+- The offset hardly depends on Cx: 11.5 fF at 20 fF and 11.1 fF at 1 pF, falling to 8.8 fF at 6 pF because Cx adds to the capacitance of the electrode node. It is therefore removed by the usual calibration with the empty and the full pipe for each pair: a calibration line through the lowest and highest Cx of the sweep leaves an error under 0.12 fF with the injection, the same as without it.
+- The stray capacitance changes the offset because it sets the time constant of the electrode node: 3.6 fF with no stray capacitance, where most of the injected charge flows to the detector before the switch opens, and 10.4 to 11.3 fF from 50 to 200 pF.
+
+Limits of the study: the injected charge is modeled as a fixed capacitance from the control input to each terminal, so it does not depend on the signal voltage or on temperature, and the switch has no channel charge model. In a real switch the charge injection changes with temperature and supply voltage, so the offset can drift after the calibration; this drift is not simulated. The values compare design choices (matched switches, both detectors, calibration with the empty and full pipe) and do not predict the offset of the built electronics.
+
+```
+python electronics/run_charge_injection.py   # all cases, CSV and figure (about 80 s, needs ngspice)
+```
+
+[`tests/test_electronics.py`](tests/test_electronics.py) also checks [`results_charge_injection.csv`](electronics/results_charge_injection.csv) (opposite offsets of S3 and S4, cancellation below 1 fF with matched switches, offset linear in the mismatch, offset almost constant in Cx up to 1 pF and removed by the two point calibration) and reruns the 10% mismatch case in the quick mode.
+
 ## Timeline
 
 - June 2025: start of the project; sensor concept and electrode layout.
@@ -436,6 +474,7 @@ python electronics/noise_analysis.py   # noise sweeps, CSV and figure (about 2 s
 - December 2026, after the research period: AC-based chain with a programmable gain stage before the rectifier, linearity from 20 fF to 6 pF (simulation only).
 - December 2026, after the research period: AC-based chain with synchronous demodulation, linearity and effect of the stray capacitance compared with the rectifier chains (simulation only).
 - December 2026, after the research period: ngspice noise analysis of the transimpedance stage and capacitance resolution after demodulation (simulation only).
+- December 2026, after the research period: charge injection of the analog switches in the charge/discharge circuit and the offset it causes (simulation only).
 
 ## Publication
 
@@ -449,7 +488,7 @@ The work was also presented at SEI-SICITE 2025 (UTFPR).
 cad/ect-sensor-assembly.step              sensor assembly exported from SolidWorks
 simulation/ect_sensor_12_electrodes.m     ECTsim model of the sensor and reconstruction tests
 simulation/LICENSE-ECTsim                 Apache License 2.0 of ECTsim
-electronics/                              ngspice netlists of the two front ends, the programmable gain and synchronous demodulation chains, the noise analysis and the scripts that run them
+electronics/                              ngspice netlists of the two front ends, the programmable gain and synchronous demodulation chains, the noise analysis, the switch charge injection study and the scripts that run them
 analysis/                                 Python finite element models of the sensor cross-section, sensitivity maps, image reconstruction and their results
 tests/                                    automated tests of the simulations (run in GitHub Actions)
 images/                                   figures used in this README

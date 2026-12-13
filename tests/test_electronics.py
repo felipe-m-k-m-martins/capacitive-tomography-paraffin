@@ -22,6 +22,7 @@ import run_simulations as sims  # noqa: E402
 import run_pga as pga  # noqa: E402
 import run_sync_demod as sd  # noqa: E402
 import noise_analysis as na  # noqa: E402
+import run_charge_injection as ci  # noqa: E402
 
 HAVE_NGSPICE = shutil.which("ngspice") is not None
 FULL = os.environ.get("ECT_FULL") == "1"
@@ -86,7 +87,7 @@ def test_ac_chain_monotonic_and_scale():
 
 def test_netlists_are_complete():
     for name in ("ac_based_chain.cir", "charge_discharge.cir", "ac_chain_pga.cir",
-                 "ac_chain_sync_demod.cir"):
+                 "ac_chain_sync_demod.cir", "charge_injection.cir"):
         text = (ELECTRONICS / name).read_text()
         assert ".include models.lib" in text
         assert ".param cx=" in text
@@ -283,3 +284,64 @@ def test_rerun_noise():
     c = na.case(1e-12, na.CS_NOMINAL, na.EN_NOMINAL, na.IN_NOMINAL, na.filter_enbw())
     assert c["noise_o1_nV"] == pytest.approx(float(row["noise_o1_nV"]), rel=0.001)
     assert c["res_o2_square_fF"] == pytest.approx(float(row["res_o2_square_fF"]), rel=0.001)
+
+
+def load_ci():
+    with open(ELECTRONICS / "results_charge_injection.csv", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def ci_rows(test):
+    return [r for r in load_ci() if r["test"] == test]
+
+
+def test_charge_injection_results_layout():
+    rows = load_ci()
+    assert list(rows[0].keys()) == ci.FIELDS
+    assert [float(r["q3_pC"]) for r in ci_rows("mismatch")] == pytest.approx(ci.MISMATCH_Q3)
+    assert [float(r["cx_pF"]) for r in ci_rows("cx")] == pytest.approx([c * 1e12 for c in ci.CX_SWEEP])
+    assert [float(r["cs_pF"]) for r in ci_rows("stray")] == pytest.approx([c * 1e12 for c in ci.CS_SWEEP])
+    for r in rows:
+        offset = float(r["vo_V"]) - float(r["vo_base_V"])
+        assert offset * 1e3 == pytest.approx(float(r["offset_mV"]), rel=1e-3, abs=1e-3)
+
+
+def test_charge_injection_detector_switches_cancel():
+    s3 = float(ci_rows("single_s3")[0]["offset_fF"])
+    s4 = float(ci_rows("single_s4")[0]["offset_fF"])
+    # each detector switch alone gives a large offset, of opposite sign
+    assert s3 > 50 and s4 < -50
+    assert s3 == pytest.approx(-s4, rel=0.02)
+    # the source side switches hardly matter
+    for name in ("single_s1", "single_s2"):
+        assert abs(float(ci_rows(name)[0]["offset_fF"])) < 1
+    # matched detector switches cancel to below 1 fF
+    for r in ci_rows("matched") + ci_rows("matched_all"):
+        assert abs(float(r["offset_fF"])) < 1
+
+
+def test_charge_injection_mismatch_is_linear():
+    rows = ci_rows("mismatch")
+    dq = np.array([float(r["q3_pC"]) - float(r["q4_pC"]) for r in rows])
+    off = np.array([float(r["offset_fF"]) for r in rows])
+    slope, icpt = np.polyfit(dq, off, 1)
+    assert np.max(np.abs(off - (slope * dq + icpt))) < 0.5
+    assert slope == pytest.approx(float(ci_rows("single_s3")[0]["offset_fF"]), rel=0.05)
+
+
+def test_charge_injection_offset_against_cx_and_calibration():
+    rows = ci_rows("cx")
+    off = [float(r["offset_mV"]) for r in rows]
+    small = [o for r, o in zip(rows, off) if float(r["cx_pF"]) <= 1]
+    assert max(small) / min(small) < 1.05
+    err = ci.two_point_error(rows)
+    assert err["vo_V"] < 0.5 and err["vo_base_V"] < 0.5
+
+
+@needs_ngspice
+def test_rerun_charge_injection():
+    row = [r for r in ci_rows("mismatch") if float(r["q3_pC"]) == ci.Q3_MIS][0]
+    means = ci.simulate(ci.CX_NOM, ci.CS_NOM, (0, 0, ci.Q3_MIS, ci.Q4_REF))
+    base = ci.simulate(ci.CX_NOM, ci.CS_NOM)[2]
+    assert means[2] == pytest.approx(float(row["vo_V"]), rel=1e-4)
+    assert (means[2] - base) * 1e3 == pytest.approx(float(row["offset_mV"]), rel=0.01)
