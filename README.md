@@ -454,6 +454,47 @@ python electronics/run_charge_injection.py   # all cases, CSV and figure (about 
 
 [`tests/test_electronics.py`](tests/test_electronics.py) also checks [`results_charge_injection.csv`](electronics/results_charge_injection.csv) (opposite offsets of S3 and S4, cancellation below 1 fF with matched switches, offset linear in the mismatch, offset almost constant in Cx up to 1 pF and removed by the two point calibration) and reruns the 10% mismatch case in the quick mode.
 
+## Frame rate and time budget (December 2026)
+
+Added in December 2026, after the research period, as part of the follow-up study. Simulation only: these settling times come from the ngspice netlists of this repository; they were not measured and not tested on hardware. A frame needs the 66 independent pairs of the 12 electrodes. Each time the switches select a new pair, the output of the front end has to settle before it can be read, and this settling is what limits the frame rate. [`analysis/frame_rate.py`](analysis/frame_rate.py) models the change of pair as an instant change of Cx (two capacitors, each in series with an ideal switch, swapped at one instant) in three front ends with the values of the sections above:
+
+- the charge/discharge circuit of [`charge_discharge.cir`](electronics/charge_discharge.cir) (detector time constant Rf Cf = 150 µs);
+- the synchronous demodulation chain of [`ac_chain_sync_demod.cir`](electronics/ac_chain_sync_demod.cir) with the reference delayed by 133 ns (5 kHz Sallen-Key filter);
+- the programmable gain rectifier chain of [`ac_chain_pga.cir`](electronics/ac_chain_pga.cir), with the gain switched at the same instant as the pair (x2 for 6 pF, x100 for 20 fF).
+
+The worst step of the sensor is used in both directions: from an adjacent pair (6 pF) to an opposite pair in the empty pipe (20 fF), and back. The output is averaged over one period of the excitation (2 µs) or of the clocks (4 µs), which is what an ADC synchronized with the excitation would see, and the settling time is the time until this average stays within a tolerance of its final value. The tolerance is a capacitance error, 1% or 0.1% of the 58 fF full scale of an opposite pair between empty and full pipe (0.58 fF and 0.058 fF), converted to volts with the sensitivity of each chain (0.75 V/pF for charge/discharge, 0.97 V/pF for the synchronous demodulator, and the slope of the x2 or x100 range from [`results_pga.csv`](electronics/results_pga.csv)). To see how much faster the front ends can be made, the charge/discharge circuit is also run with Cf divided by k (Rf Cf of 60 and 30 µs, same gain) and the synchronous demodulator with the filter capacitors divided by k (cutoff 12.5 and 25 kHz), for k = 2.5 and 5. The results are written to [`analysis/results/frame_rate.csv`](analysis/results/frame_rate.csv).
+
+![Error after a change of pair from 6 pF to 20 fF, settling time against the filter speed and frame rate of each front end](images/frame-rate.png)
+
+Settling time per pair (worst of the two step directions) and frame rate for the 66 pairs:
+
+| Front end | Settling to 1% / 0.1% of 58 fF | Frames per second, one front end, 66 pairs in turn (0.1%) | Frames per second, one front end per electrode, 11 excitation patterns (0.1%) |
+|---|---|---|---|
+| Charge/discharge, Rf Cf = 150 µs | 1389 / 1735 µs | 8.7 | 52 |
+| Charge/discharge, Rf Cf = 60 µs (k = 2.5) | 558 / 696 µs | 22 | 131 |
+| Charge/discharge, Rf Cf = 30 µs (k = 5) | 281 / 350 µs | 43 | 260 |
+| Synchronous demodulation, 5 kHz filter | 451 / 506 µs | 30 | 180 |
+| Synchronous demodulation, 12.5 kHz filter (k = 2.5) | 181 / 203 µs | 75 | 447 |
+| Synchronous demodulation, 25 kHz filter (k = 5) | 91 / 102 µs | 148 | 889 |
+| Programmable gain rectifier, 5 kHz filter | 444 / 504 µs | 30 | 181 |
+
+The frame rate is 1 / (66 t) with one front end and the pairs selected in turn by the switches, as in the switching scheme described at the top, and 1 / (11 t) with one front end per electrode, where each of the 11 excitation patterns measures all its receivers at once. The time of the switches and of the ADC conversion is not included, so these are upper limits set by the settling alone.
+
+What the simulation shows:
+
+- The output filter sets the time budget. The charge/discharge circuit settles as a first order system with τ = Rf Cf = 150 µs, and reaching 0.058 fF after a 6 pF step takes about 11.5 τ, so the nominal design gives under 9 frames per second with one front end. The two AC chains with the 5 kHz filter settle in about 0.5 ms and give about 30 frames per second.
+- The settling time scales with the filter time constant: dividing Cf or the filter capacitors by 5 divides the settling time by 5 in both chains. For the synchronous demodulator the price is noise: its bandwidth grows by k, so the resolution of the noise section (0.0043 fF with en = 5 nV/√Hz and 50 pF of stray capacitance) grows by √k, to about 0.0068 fF at k = 2.5 and 0.0096 fF at k = 5, still below the 0.012 fF target of the opposite pairs. With the 25 kHz filter one front end reaches about 150 frames per second.
+- The charge/discharge output has a ripple at the clock frequency, because each charge packet steps the detector output: at 6 pF it is 85 mV peak to peak (113 fF) with Rf Cf = 150 µs and 287 mV with Rf Cf = 30 µs, where the gain also moves by 0.3%. The output therefore has to be averaged over whole clock periods or sampled at the same phase of the clock; read at a random instant it would not reach the 1% tolerance. The ripple of the AC chains after the filter is below 12 mV at 6 pF and below 1 mV at 20 fF.
+- In the programmable gain chain the change from x100 to x2 is the slow direction (504 µs against 364 µs), because the gain stages and the rectifier start from a large signal on the x100 range.
+- One front end per electrode gives six times the frame rate of a single switched front end with the same filter, at the cost of 12 front ends instead of one.
+
+Limits: the change of pair is modelled as an instant change of Cx with ideal switches, so the transient of the real switches, their charge injection, the settling of the excitation source and the stray capacitance of other electrodes that change role between patterns are not included. The tolerances refer to the opposite pairs, the hardest case; the adjacent pairs, with a larger full scale, settle to the same relative error sooner. The frame rates are a time budget for the design, not a measured performance of the built electronics.
+
+```
+python analysis/frame_rate.py           # all chains and filter speeds, CSV and figure (about 40 s, needs ngspice)
+python analysis/frame_rate.py --quick   # nominal filters, one step direction, no files written (about 10 s)
+```
+
 ## Timeline
 
 - June 2025: start of the project; sensor concept and electrode layout.
@@ -475,6 +516,7 @@ python electronics/run_charge_injection.py   # all cases, CSV and figure (about 
 - December 2026, after the research period: AC-based chain with synchronous demodulation, linearity and effect of the stray capacitance compared with the rectifier chains (simulation only).
 - December 2026, after the research period: ngspice noise analysis of the transimpedance stage and capacitance resolution after demodulation (simulation only).
 - December 2026, after the research period: charge injection of the analog switches in the charge/discharge circuit and the offset it causes (simulation only).
+- December 2026, after the research period: time budget of a frame, settling of each front end after a change of pair and the frame rate it allows (simulation only).
 
 ## Publication
 
@@ -489,7 +531,7 @@ cad/ect-sensor-assembly.step              sensor assembly exported from SolidWor
 simulation/ect_sensor_12_electrodes.m     ECTsim model of the sensor and reconstruction tests
 simulation/LICENSE-ECTsim                 Apache License 2.0 of ECTsim
 electronics/                              ngspice netlists of the two front ends, the programmable gain and synchronous demodulation chains, the noise analysis, the switch charge injection study and the scripts that run them
-analysis/                                 Python finite element models of the sensor cross-section, sensitivity maps, image reconstruction and their results
+analysis/                                 Python finite element models of the sensor cross-section, sensitivity maps, image reconstruction, frame rate study and their results
 tests/                                    automated tests of the simulations (run in GitHub Actions)
 images/                                   figures used in this README
 ```
