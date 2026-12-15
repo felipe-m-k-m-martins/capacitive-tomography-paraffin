@@ -495,6 +495,25 @@ python analysis/frame_rate.py           # all chains and filter speeds, CSV and 
 python analysis/frame_rate.py --quick   # nominal filters, one step direction, no files written (about 10 s)
 ```
 
+## Tests of the analysis scripts (December 2026)
+
+Added in December 2026, after the research period, as part of the follow-up study. This is a software check of the Python simulation scripts only; it is not a hardware test, and the sensor was not built. [`tests/test_analysis.py`](tests/test_analysis.py) tests the scripts of [`analysis/`](analysis/) on cases with a known answer and checks that their stored results agree with each other:
+
+- **Finite element model:** geometry of the ECTsim script (12 electrodes of 26 degrees, 23.5 mm outer radius, 2 mm thick, 100 mm high), length of each electrode boundary, symmetric matrix with positive mutual terms, same matrix after a rotation by one electrode, capacitance proportional to a uniform permittivity, and a coarse mesh within 3% of [`fem_empty_pipe.csv`](analysis/results/fem_empty_pipe.csv) for every separation and within 2% of the full to empty ratio of the opposite pairs.
+- **Stored results:** range of about 20 fF to 6 pF, full pipe above empty pipe for every pair, the normalized capacitance file consistent with the two matrices, the three sensitivity matrices consistent with each other and with C_full - C_empty, and the linear prediction of the test objects with a correlation above 0.999 and a slope of 0.42.
+- **Reconstruction:** LBP and projected Landweber on a small overdetermined problem (Landweber recovers the true image, the projection keeps it in [0, 1]), the batch Landweber of the noise study equal to single runs, the noise model, and a rerun of the LBP and Landweber cases of [`reconstruction.csv`](analysis/results/reconstruction.csv).
+- **Relaxation factor and Tikhonov:** the plain iteration stable at α = 1.9 / ||S||² and diverging at 2.1 / ||S||², the Tikhonov solution from the singular value decomposition equal to the normal equations, the L-curve corner of a synthetic L-shaped curve, and a rerun of the corner of the FEM data at 40 dB.
+- **Wall deposit and bubble:** the thickness and diameter estimates return the true value for ideal images of a deposit (within 0.1 mm from the area and one pixel from the profile) and of each bubble.
+- **Frame rate:** the settling time of a first order step equal to τ ln(1 / tolerance) plus half a period of averaging, the frames per second of [`frame_rate.csv`](analysis/results/frame_rate.csv) equal to 1 / (66 t) and 1 / (11 t), and an ngspice rerun of the charge/discharge case with Rf Cf = 30 µs.
+
+The GitHub Actions workflow in [`.github/workflows/tests.yml`](.github/workflows/tests.yml) now installs the Python packages of the analysis scripts and runs these tests together with the front end tests on every push.
+
+```
+pip install numpy scipy matplotlib scikit-fem triangle pytest
+pytest tests/test_analysis.py              # about 10 s
+ECT_FULL=1 pytest tests/test_analysis.py   # also reruns the finite element model on the mesh of the script
+```
+
 ## Timeline
 
 - June 2025: start of the project; sensor concept and electrode layout.
@@ -517,6 +536,7 @@ python analysis/frame_rate.py --quick   # nominal filters, one step direction, n
 - December 2026, after the research period: ngspice noise analysis of the transimpedance stage and capacitance resolution after demodulation (simulation only).
 - December 2026, after the research period: charge injection of the analog switches in the charge/discharge circuit and the offset it causes (simulation only).
 - December 2026, after the research period: time budget of a frame, settling of each front end after a change of pair and the frame rate it allows (simulation only).
+- December 2026, after the research period: unit tests of the analysis scripts, added to the continuous integration.
 
 ## Publication
 

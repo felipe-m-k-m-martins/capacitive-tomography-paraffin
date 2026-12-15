@@ -15,7 +15,7 @@ jobs:
       - name: Install ngspice
         run: sudo apt-get update && sudo apt-get install -y ngspice
       - name: Install Python packages
-        run: pip install numpy matplotlib pytest
+        run: pip install numpy scipy matplotlib scikit-fem triangle pytest
       - name: Run tests
         env:
           REQUIRE_NGSPICE: "1"
