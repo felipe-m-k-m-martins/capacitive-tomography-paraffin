@@ -13,6 +13,16 @@ Undergraduate research at the Research Center for Rheology and Non-Newtonian Flu
 
 What was done in practice: the switching and acquisition electronics were built and bench-tested, and the Landweber image reconstruction was tested in simulation. The sensor itself was designed in CAD and analyzed in Ansys Maxwell but not built, and tests with paraffin under pipeline conditions were not part of this work.
 
+The research period ended in July 2026. The ngspice simulations of the acquisition front ends (November 2026) and every section marked December 2026 were added after it, as a follow-up study. They are simulations and software only: none of them was measured, built or tested on hardware, and the results of the research period are unchanged.
+
+## Contents
+
+- Research period: [sensor model](#sensor-model), [electromagnetic model](#electromagnetic-model-ansys-maxwell) and [reconstruction tests in ECTsim](#reconstruction-tests-simulation)
+- Follow-up study, front end simulations: [acquisition electronics](#acquisition-electronics-simulation), [programmable gain](#ac-based-chain-with-programmable-gain-december-2026), [synchronous demodulation](#ac-based-chain-with-synchronous-demodulation-december-2026), [noise](#noise-of-the-transimpedance-stage-december-2026), [switch charge injection](#switch-charge-injection-in-the-chargedischarge-circuit-december-2026) and [frame rate](#frame-rate-and-time-budget-december-2026)
+- Follow-up study, Python pipeline: [overview and run order](#python-pipeline), [finite element model](#finite-element-model-of-the-sensor-december-2026), [full pipe](#full-pipe-and-normalized-capacitance-december-2026), [sensitivity maps](#sensitivity-maps-december-2026), [LBP and Landweber](#lbp-and-landweber-reconstruction-in-python-december-2026), [relaxation factor](#landweber-relaxation-factor-december-2026), [Tikhonov](#tikhonov-regularization-and-l-curve-december-2026), [error against SNR](#image-error-against-snr-december-2026) and [wall deposit and gas bubble](#wall-deposit-and-gas-bubble-december-2026)
+- Follow-up study, tests: [front end tests](#automated-tests-december-2026) and [analysis tests](#tests-of-the-analysis-scripts-december-2026)
+- [Timeline](#timeline), [publication](#publication) and [repository contents](#repository-contents)
+
 ## Sensor model
 
 The sensor was modeled in SolidWorks: a pipe section with dielectric insulation, 12 electrodes evenly spaced around it, shields for radial and axial grounding, an outer shield and one BNC connector per electrode.
@@ -71,6 +81,64 @@ What the simulations show:
 - **Diodes:** the presentation drawing uses 1N4007 diodes in the rectifier. Their reverse recovery (a few µs) is longer than the 2 µs period at 500 kHz, and the rectifier does not work with them. A fast diode such as the 1N4148 is needed.
 
 Noise, switch charge injection and temperature drift are not modeled, so these results compare the topologies and size the components; they do not predict the final resolution.
+
+## Python pipeline
+
+Added in December 2026, after the research period, as a summary of the follow-up study. Simulation only: the sensor was not built, so every number in the follow-up sections comes from simulated data, not from measurements. The follow-up study replaces the MATLAB and ECTsim chain with Python scripts that go from the geometry of the sensor to the images, plus ngspice studies of the acquisition front ends. The geometry, materials and test objects are always the ones of [`simulation/ect_sensor_12_electrodes.m`](simulation/ect_sensor_12_electrodes.m): 12 electrodes of 26 degrees, 23.5 mm outer radius, 2 mm thick, 100 mm high, PVC wall and the three PVC test objects.
+
+How the scripts depend on each other (all results in [`analysis/results/`](analysis/results/) and [`electronics/`](electronics/), all figures in [`images/`](images/)):
+
+| Step | Script | Reads | Writes |
+|---|---|---|---|
+| 1. Empty pipe capacitance | [`analysis/fem_sensor.py`](analysis/fem_sensor.py) | geometry only | `fem_empty_pipe.csv` |
+| 2. Full pipe and test objects | [`analysis/fem_full_pipe.py`](analysis/fem_full_pipe.py) | geometry only | `fem_full_pipe.csv`, `fem_normalized_capacitance.csv` |
+| 3. Sensitivity maps | [`analysis/sensitivity.py`](analysis/sensitivity.py) | `fem_normalized_capacitance.csv` | `sensitivity_64.npz` |
+| 4. Reconstruction | [`analysis/reconstruct.py`](analysis/reconstruct.py) | `sensitivity_64.npz` | `reconstruction.csv` |
+| 5. Studies of the reconstruction | [`landweber_relaxation.py`](analysis/landweber_relaxation.py), [`tikhonov.py`](analysis/tikhonov.py), [`noise_study.py`](analysis/noise_study.py), [`wall_deposit.py`](analysis/wall_deposit.py) | `sensitivity_64.npz` | one CSV file each |
+| 6. Front ends | [`electronics/run_simulations.py`](electronics/run_simulations.py), then [`run_pga.py`](electronics/run_pga.py), [`run_sync_demod.py`](electronics/run_sync_demod.py), [`noise_analysis.py`](electronics/noise_analysis.py), [`run_charge_injection.py`](electronics/run_charge_injection.py) | ngspice netlists; `run_sync_demod.py` also reads `results.csv` and `results_pga.csv` | `results*.csv` in `electronics/` |
+| 7. Frame rate | [`analysis/frame_rate.py`](analysis/frame_rate.py) | ngspice netlists, `results_pga.csv` | `frame_rate.csv` |
+
+Steps 1 to 5 need only Python; steps 6 and 7 also need ngspice. Running everything in this order from a clean clone rebuilds every result file and figure of the follow-up study:
+
+```
+pip install numpy scipy matplotlib scikit-fem triangle pytest
+python analysis/fem_sensor.py
+python analysis/fem_full_pipe.py
+python analysis/sensitivity.py
+python analysis/reconstruct.py
+python analysis/landweber_relaxation.py
+python analysis/tikhonov.py
+python analysis/noise_study.py
+python analysis/wall_deposit.py          # steps 1 to 5: about 2 min
+python electronics/run_simulations.py
+python electronics/run_pga.py
+python electronics/run_sync_demod.py
+python electronics/noise_analysis.py
+python electronics/run_charge_injection.py
+python analysis/frame_rate.py            # steps 6 and 7: about 6 min, needs ngspice
+pytest tests                             # front end and analysis tests
+```
+
+In a full rerun in December 2026 (Python 3.13, ngspice 42) every CSV file and figure came out identical to the files stored in the repository.
+
+Summary of the follow-up study (each line links to its section, where the method and the limits are described):
+
+| Study | Main result (simulation only) |
+|---|---|
+| [Finite element model](#finite-element-model-of-the-sensor-december-2026) | empty pipe from 19.6 fF (opposite pairs) to 5.76 pF (adjacent pairs), the same range as the ECTsim model |
+| [Full pipe](#full-pipe-and-normalized-capacitance-december-2026) | full to empty ratio of 3.97 for the opposite pairs and 1.06 for the adjacent pairs; the test objects give a normalized capacitance between -0.013 and 0.080 |
+| [Sensitivity maps](#sensitivity-maps-december-2026) | the linear prediction of the test objects follows the FEM values with a correlation of 0.9999 but is about 2.4 times larger |
+| [LBP and Landweber](#lbp-and-landweber-reconstruction-in-python-december-2026) | Landweber separates the three objects (image error 0.82, correlation 0.75); LBP finds only the 4 mm object (0.96) |
+| [Relaxation factor](#landweber-relaxation-factor-december-2026) | α = 1.9 / \|\|S\|\|² needs 960 iterations instead of 1824 to reach an error of 0.80; a flat error of 1, as in the ECTsim run, agrees with a step far too small |
+| [Tikhonov](#tikhonov-regularization-and-l-curve-december-2026) | best error of about 0.88 with the FEM data; the L-curve corner lands close to the best μ |
+| [Error against SNR](#image-error-against-snr-december-2026) | with the FEM data, from 40 dB up the noise hardly matters; without regularization the image breaks down below about 40 dB |
+| [Wall deposit and gas bubble](#wall-deposit-and-gas-bubble-december-2026) | the thickness from the Landweber profile reads 0.7 to 1.0 mm low from 5 to 10 mm; the bubble size from Landweber images is 5 to 8 mm too large |
+| [Programmable gain](#ac-based-chain-with-programmable-gain-december-2026) | capacitance within 0.2% from 20 fF to 6 pF, against up to 54% with the fixed gain |
+| [Synchronous demodulation](#ac-based-chain-with-synchronous-demodulation-december-2026) | no dead zone down to 20 fF; sensitive to the stray capacitance (output at 60% with 200 pF and the delayed reference) |
+| [Noise](#noise-of-the-transimpedance-stage-december-2026) | 0.0043 fF rms with en = 5 nV/√Hz and 50 pF of stray capacitance, set by the op amp voltage noise |
+| [Switch charge injection](#switch-charge-injection-in-the-chargedischarge-circuit-december-2026) | under 1 fF with matched detector switches, 11 fF with a 10% mismatch, removed by the empty and full pipe calibration |
+| [Frame rate](#frame-rate-and-time-budget-december-2026) | 8.7 frames per second for the charge/discharge circuit with one front end, 30 for the AC chains with the 5 kHz filter |
+| [Tests](#tests-of-the-analysis-scripts-december-2026) | the scripts and stored results are checked on every push in GitHub Actions |
 
 ## Automated tests (December 2026)
 
@@ -537,6 +605,7 @@ ECT_FULL=1 pytest tests/test_analysis.py   # also reruns the finite element mode
 - December 2026, after the research period: charge injection of the analog switches in the charge/discharge circuit and the offset it causes (simulation only).
 - December 2026, after the research period: time budget of a frame, settling of each front end after a change of pair and the frame rate it allows (simulation only).
 - December 2026, after the research period: unit tests of the analysis scripts, added to the continuous integration.
+- December 2026, after the research period: README consolidated with a contents list and a summary of the Python pipeline, its run order and its results (simulation only).
 
 ## Publication
 
@@ -552,7 +621,7 @@ simulation/ect_sensor_12_electrodes.m     ECTsim model of the sensor and reconst
 simulation/LICENSE-ECTsim                 Apache License 2.0 of ECTsim
 electronics/                              ngspice netlists of the two front ends, the programmable gain and synchronous demodulation chains, the noise analysis, the switch charge injection study and the scripts that run them
 analysis/                                 Python finite element models of the sensor cross-section, sensitivity maps, image reconstruction, frame rate study and their results
-tests/                                    automated tests of the simulations (run in GitHub Actions)
+tests/                                    automated tests of the front end simulations and of the analysis scripts (run in GitHub Actions)
 images/                                   figures used in this README
 ```
 
